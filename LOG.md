@@ -22,7 +22,7 @@ Har step ke baad 3 lines: kya kiya, kyun, kya toota.
 **Step 4: GitHub**
 - Kiya: CI file (`.github/workflows/tests.yml`), `LOG.md` aur `IDEAS.md` banaye. `days/`, `later/` aur `START-HERE.md` git se bahar hain.
 - Kyun: har push par GitHub khud tests chalayega, aur personal files sirf laptop par rahengi.
-- Toota: GitHub login ka code do baar expire hua. Push ke baad CI ka pehla run GitHub ke incident ki wajah se der tak queue mein raha.
+- Toota: GitHub login ka code do baar expire hua. Push ke baad CI ka pehla run GitHub ke incident ki wajah se kareeb 2.5 ghante queue mein raha, phir green hua: 82 passed.
 
 **Step 5: sandbox**
 - Kiya: `docker/Dockerfile` aur `sandbox.py`. Har command naye container mein chalti hai: internet band, normal user, memory, CPU, process aur time ki limit.

@@ -5,7 +5,7 @@ Needs about 8 to 10 hours a day. With 4–5 hours a day, each file takes about 2
 
 | Done | File | Goal | My part |
 |---|---|---|---|
-| [ ] | `days/day-01.md` | Setup and sandbox | Understand it |
+| [x] | `days/day-01.md` | Setup and sandbox | Understand it |
 | [ ] | `days/day-02.md` | Score; billing app runs offline | `rubric.py` |
 | [ ] | `days/day-03.md` | The task and its correct solution | Rules and prompt |
 | [ ] | `days/day-04.md` | The checker: hidden tests and 24 bills | 24 bills |
