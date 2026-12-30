@@ -1,0 +1,7 @@
+{
+  "seed": 0,
+  "timeout_s": 20,
+  "concurrency": 4,
+  "n_boot": 1000,
+  "harnesses": ["exit_code", "stdout", "structured_naive", "hardened"]
+}

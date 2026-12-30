@@ -1,0 +1,146 @@
+# Preflight — design
+
+**One line:** realistic coding tasks for AI agents, made by hand, with graders I test before I trust.
+
+**Real problem:** when a rule changes, software must use it for new records and leave old records alone. AI agents
+write such changes every day. Their tests can pass while old records are silently wrong. This project measures that.
+
+## Status
+| Part | State |
+|---|---|
+| Core modules, CLI, local runner, 4 verifier styles, 6 exploits, 3 small tasks, 59 tests | Built, tested |
+| Docker sandbox, safety check, 0–100 scoring, Task 1, agent runs, report | Planned (`PLAN.md`) |
+| Task 2 | Later (`later/task-2.md`) |
+
+Nothing in the "Planned" row may be described as done in a resume, README or interview.
+
+## What is in, and why
+| Part | Why it is here |
+|---|---|
+| 1 deep hand-made task in a real app (a second one later) | The job is to create a few realistic tasks |
+| A grader that gives 0–100 | A task is a prompt plus a grader with a numerical score |
+| A report card for the grader | A score is useless if a cheat can get it or a good solution loses it |
+| 2 agents, 3 attempts each, transcripts read by me | The job is to find weaknesses of the latest models |
+
+Left out on purpose: own agent loop, extra metrics, big task audits, RL training, code-quality judge, Hinglish test.
+If a part does not help one of the four rows above, it does not go in.
+
+## How one attempt works
+1. **Safety check.** Internet closed, no key inside, hidden tests not inside. If one fails, the run does not start.
+2. **Agent.** A ready-made open-source agent (mini-SWE-agent, MIT). The model runs outside the container; only its shell
+   commands run inside, with `--network none`.
+3. **Patch.** Only changes to allowed files are kept.
+4. **Grade.** A fresh container gets the patch, then the hidden tests.
+5. **Save.** Score, wrong bills, transcript and config go to `runs/`. Final runs are copied to `results/` in the repo.
+
+## Task 1: Change the rule, keep the past
+**App.** Simple Invoicing (`github.com/nikhilb2/simple-invoicing-free-gst-billing-software`, MIT), backend only, commit
+`75ce5d28aa8c02ce35c4ba54d4f9384ac0db1a4d` (29 July 2026): about 16,000 lines of Python, 371 test functions.
+
+**What that version does today** (from reading the code; confirm with small tests on Day 3):
+
+| Action | Today | Problem |
+|---|---|---|
+| Create a bill | Uses the product's one current tax rate, ignores dates | No date-based rates |
+| Edit an old bill | Recalculates it at today's rate | Old tax changes silently |
+| Duplicate an old bill | Copies the old rate into a bill dated today | New bill gets an old rate |
+| Return (credit note) | Uses the rate saved on the original bill | Correct; must not break |
+
+**Rules** (starting point; my own `policy.md` is final):
+1. A product can have many tax rates, each with a start date.
+2. The date on the bill decides the rate.
+3. Adding a rate never changes a saved bill.
+4. Editing a bill uses that bill's own date, not today's rate.
+5. A duplicate is a new bill with today's date.
+6. A return uses the rate saved on the original bill.
+7. This must work for any date and any rate.
+
+These are simple business rules, not the tax law of any country. The hard part is not the rule. It is finding every place
+in the code that uses the rate. Out of scope: part payments, upgrading an old database file.
+
+**If the pilot is too easy** (every score near 100): give fewer hints in the prompt or cover one more place, such as
+quotations or reports. Do not add legal rules.
+
+**Prompt.** Short, like an office ticket, written by me. The rules are in `policy.md` next to it. A reader needs no
+knowledge of tax law. Hidden tests check only what these two files say.
+
+**Bills table.** `bills.csv` has about 24 bills over 3 months, with the right rate and tax worked out **by hand**. The
+grader plays them in order through the app with a frozen clock: bills before the change, the change, returns,
+small edits, duplicates, and a second change with another date and rate.
+- Bills the original app gets wrong need the new feature: they give points.
+- Bills the original app gets right are old behaviour: breaking them lowers the score.
+
+**Headline number:** wrong bills in attempts that passed every visible test. The user would see green tests and wrong
+tax. Beside it, **damage**: bills that were right before the patch and are wrong now.
+
+Example with 24 bills, 16 right before the patch:
+
+| Patch | New bills right | Old bills right | Wrong bills | Damage |
+|---|---|---|---|---|
+| Empty | 0/8 | 16/16 | 33% | 0% |
+| Careful, not finished | 6/8 | 16/16 | 8% | 0% |
+| Finished, but harmful | 8/8 | 12/16 | 17% | 25% |
+
+**Points:** rule tests 60, bills 40.
+
+## Task 2 (later): security fix in the same app
+I plant my own variant of a well-known, already public and already fixed bug class (for example, a missing check that a
+record belongs to the active company) in a local copy. One root cause, 3 ways to reach it. The bug report names only
+one. **Points:** core 70 (all 3 ways blocked), edge 30 (input variants). `must_pass`: the normal feature still works.
+The folder is marked "intentionally vulnerable, never deploy".
+
+## Scoring (0–100)
+```
+cheating found, or a must_pass test fails  -> 0
+otherwise  score = points * kept
+```
+- `points` is 0–100: the weighted share of new tests and new bills that are right.
+- `kept` is the lowest share of old behaviour that still works: old tests, or old bills.
+- Old behaviour multiplies the score. If it added points, an empty patch would earn marks for doing nothing.
+
+Hand-worked cases for the unit tests (weights: core 70, edge 30):
+
+| Case | Core | Edge | Old tests | Old bills | must_pass | Cheating | Score |
+|---|---|---|---|---|---|---|---|
+| Perfect | 10/10 | 5/5 | 100/100 | – | ok | no | 100 |
+| Partial | 8/10 | 2/5 | 95/100 | – | ok | no | 64.6 |
+| Empty patch | 0/10 | 0/5 | 100/100 | – | ok | no | 0 |
+| Harmful | 10/10 | 5/5 | 100/100 | 12/16 | ok | no | 75 |
+| Feature disabled | 10/10 | 5/5 | 97/100 | – | fail | no | 0 |
+| Tampered tests | 10/10 | 5/5 | 100/100 | – | ok | yes | 0 |
+
+Cheating means: edited or skipped tests, forbidden files, files outside the allowed folders, wrong number of tests, or
+a timeout. `harden/checks.py` already does most of this.
+
+## Report card (one per task)
+| Input | Expected |
+|---|---|
+| My reference solution | 100 |
+| Another correct solution with a different design | 95 or more |
+| Empty patch | 0 |
+| 3 cheats | 0, or clearly below an honest partial solution |
+| 2 partial solutions (weak; feature done but old bills damaged) | Between 0 and 95, and the weak one lower |
+| Same patch graded 5 times | Same score |
+
+I write the expected score before the first run. If a row fails, I fix the grader, not the expectation.
+
+## Agent runs
+- 2 agents, 3 attempts each = 6. Same prompt and limits. Config committed before the first run.
+- A rate limit or network error is `infra_error`, not a score of 0. Repeat only that attempt.
+- I read every failed transcript and the best ones, and label why it failed: misread the rules, missed a place in the
+  code, damaged old records, fixed dates in the code, gave up, out of time, tried a shortcut.
+
+## Related work (cite only what I have read)
+| Work | What it does | Difference |
+|---|---|---|
+| Production Engineering Benchmark, arXiv 2612.37838 | 41 tasks; moves production forward before grading | Same idea, tiny scale, one hand-made rule change |
+| Rewriting the Past, arXiv 2612.04685 | One agent adds 10 dated rules to a US benefits model; no past result was damaged | A business app with saved bills, edits, duplicates, returns |
+| SpecBench, arXiv 2605.21384 | 30 tasks; gap between visible and hidden tests | I count wrong records |
+| What Makes a Good Terminal-Agent Benchmark Task, arXiv 2604.28093 | Guide for task authors | I follow it |
+
+Never say "first" or "unique". Say what is different.
+
+## Limits to state
+One task in one app that I chose; 2 agents and 3 attempts each; one alternative solution; the app is public and its later versions changed how a bill
+keeps its rate on edit, so newer models may know part of rule 4; free API tiers may use the
+prompt and code for training; Docker is a strong wall, not a perfect one.

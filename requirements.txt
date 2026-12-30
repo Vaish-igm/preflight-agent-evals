@@ -1,0 +1,4 @@
+# Tested with numpy 2.5.3, pytest 9.1.1, Python 3.13.
+# On your machine, lock exact versions after install:  pip freeze > requirements-lock.txt
+numpy>=1.26,<3
+pytest>=8

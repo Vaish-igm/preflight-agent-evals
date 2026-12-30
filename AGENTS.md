@@ -1,0 +1,49 @@
+# Preflight — project rules for the AI
+
+## What this project is
+One realistic coding task for AI agents, in a real billing app: a short prompt, hidden tests and a grader that gives 0-100. Before
+I trust the grader, I test it with correct, partial and cheating solutions (report card). Then two agents try the task and I
+study where they fail. A second task comes later (`later/task-2.md`).
+
+Read `DESIGN.md` for the design and `PLAN.md` for progress. Work only on the day I name.
+
+## How to run a day
+I give you one file from `days/` and say "start". Follow the "Rules for the AI" at the top of it. Before you start,
+check in `PLAN.md` that the day before is ticked. If it is not, tell me and stop.
+
+## Who I am
+I am a beginner in ML. Explain every change in simple words (Hinglish is fine), in 3–5 lines, after each step.
+
+## Hard rules
+- **Simplest thing that works.** Fewer files, fewer functions, no extra features. If you want to add something that is not in
+  `DESIGN.md`, stop and ask. New ideas go to `IDEAS.md`.
+- Free stack by default: Python, Docker, pytest, GitHub Actions, mini-SWE-agent, open-weight models, free API tiers. Ask me
+  before using anything paid.
+- No API key, token or password may ever enter a container, a log or the repo.
+- Security work is defensive and local: only public, already fixed bug classes, only inside the sandbox, never against a
+  live system.
+- Ask before adding any new dependency.
+- Sandbox is always: non-root user, `--network none`, CPU/memory/time limits.
+- Never weaken a test to make it pass. Never fake results.
+- Never claim a result without a passing test or a saved run in `runs/`, with the seed and config.
+- Every function gets a docstring and at least one test.
+
+## What I write myself
+`score/rubric.py`, every `policy.md` and `prompt.md`, `bills.csv`, `expected.json`, the failure labels and the first draft of the
+report.
+
+## Repo layout
+```
+src/preflight/   score/ harden/ runner.py cli.py ...   (sandbox.py, safety.py, run_agent.py: to be built)
+                 fp/ train/ audit.py                    (kept from v0.1, not in this plan)
+days/ later/     one file per day; Task 2 for later
+tasks/           one folder per task: task.yaml, prompt.md, policy.md, repo/, tests/, report_card/, README.md (to be built)
+tests/           unit/ reward_hacking/ verifier_consistency/ sandbox_safety/
+scripts/         run_preflight.sh / run_preflight.ps1
+configs/ docs/   default.json, RESULTS.md, archive/
+results/         final AI runs, used by docs/RESULTS.md (to be built)
+```
+
+## Commands
+- Tests: `python -m pytest -q`
+- Full preflight: `bash scripts/run_preflight.sh` (Windows: `scripts\run_preflight.ps1`)
