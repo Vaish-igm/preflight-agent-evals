@@ -22,7 +22,7 @@ Har step ke baad 3 lines: kya kiya, kyun, kya toota.
 **Step 4: GitHub**
 - Kiya: CI file (`.github/workflows/tests.yml`), `LOG.md` aur `IDEAS.md` banaye. `days/`, `later/` aur `START-HERE.md` git se bahar hain.
 - Kyun: har push par GitHub khud tests chalayega, aur personal files sirf laptop par rahengi.
-- Toota: GitHub login ka code do baar expire hua, isliye push aur CI abhi baaki hain.
+- Toota: GitHub login ka code do baar expire hua. Push ke baad CI ka pehla run GitHub ke incident ki wajah se der tak queue mein raha.
 
 **Step 5: sandbox**
 - Kiya: `docker/Dockerfile` aur `sandbox.py`. Har command naye container mein chalti hai: internet band, normal user, memory, CPU, process aur time ki limit.
@@ -33,3 +33,11 @@ Har step ke baad 3 lines: kya kiya, kyun, kya toota.
 - Kiya: `safety.py` container ke andar 3 cheezein dekhta hai: internet, keys, hidden tests. 1 saaf container accept hua, 3 leaky refuse hue.
 - Kyun: agar jawab ya key andar reh gayi, to AI ka score jhootha hoga.
 - Toota: kuch nahi. Check crash ho jaye, tab bhi run shuru nahi hota.
+
+**Day 1: mere shabdon mein**
+
+1. Aaj kya bana: AI ka code chalane ke liye ek band dabba (sandbox), AI se pehle uski talaashi (safety check), aur GitHub par apne aap tests chalane ki file (CI).
+2. Kyun zaroori hai: AI internet se jawab copy na kare, laptop ko nuksan na ho, aur score par bharosa ho sake.
+3. Kya atka: GitHub login ka code baar-baar expire hua, aur CI GitHub ki queue mein ruka raha.
+4. AI ne kya galat kiya, ya kya theek karwana pada: sandbox ke pehle code mein work folder na hone par bhi container khaali folder ke saath chal jaata tha. Test ne pakda, phir theek hua. Personal files bhi pehle commit mein chali gayi thi, push se pehle hatwayi.
+5. Kya naya seekha: code 0 ka matlab "sahi jawab" nahi hota. Aur "fail closed": jaanch poori na ho, to run roko.
