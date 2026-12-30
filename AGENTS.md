@@ -11,6 +11,22 @@ Read `DESIGN.md` for the design and `PLAN.md` for progress. Work only on the day
 I give you one file from `days/` and say "start". Follow the "Rules for the AI" at the top of it. Before you start,
 check in `PLAN.md` that the day before is ticked. If it is not, tell me and stop.
 
+## Permissions for every day file
+These rules replace the stop-after-each-step rule in the day files. Work through all of the day's steps without waiting for
+"go" or "next". Inside this project folder you may create and edit files, run tests, use Docker, commit and push.
+
+Stop and ask me only for:
+- steps marked **[ME]** or **[NEW CHAT]**
+- deleting files, or touching anything outside this project folder
+- installing software on my computer, or anything paid
+- passwords, keys or logins
+- removing or weakening a test, force push, or making the repo public
+- the same error twice
+
+After each step, write 3 simple Hinglish lines in `LOG.md`: what you did, why, and what broke.
+At the end, show the test results, say honestly which "Done when" boxes are true, explain the day's work simply, and ask me
+3 "why" questions.
+
 ## Who I am
 I am a beginner in ML. Explain every change in simple words (Hinglish is fine), in 3–5 lines, after each step.
 
@@ -34,9 +50,10 @@ report.
 
 ## Repo layout
 ```
-src/preflight/   score/ harden/ runner.py cli.py ...   (sandbox.py, safety.py, run_agent.py: to be built)
+src/preflight/   score/ harden/ runner.py cli.py sandbox.py safety.py ...   (run_agent.py: to be built)
                  fp/ train/ audit.py                    (kept from v0.1, not in this plan)
-days/ later/     one file per day; Task 2 for later
+docker/          Dockerfile of the sandbox image
+days/ later/     one file per day; Task 2 for later (only on my computer, not in git)
 tasks/           one folder per task: task.yaml, prompt.md, policy.md, repo/, tests/, report_card/, README.md (to be built)
 tests/           unit/ reward_hacking/ verifier_consistency/ sandbox_safety/
 scripts/         run_preflight.sh / run_preflight.ps1

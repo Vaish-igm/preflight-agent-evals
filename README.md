@@ -8,8 +8,8 @@ Preflight runs a library of cheating "solutions" against each environment's veri
 many get through, hardens the verifier, and checks that correct solutions still pass.
 
 > Status: **v0.1 foundation.** Core scoring, hardening, false-positive and RL-maths modules, a local
-> runner, four verifier styles, six exploits and three synthetic tasks, with tests and profiling.
-> Planned next (see `PLAN.md`): a Docker sandbox, 0-100 graders, one realistic task in a real billing app, and
+> runner, four verifier styles, six exploits and three synthetic tasks, a Docker sandbox and a safety check, with tests and profiling.
+> Planned next (see `PLAN.md`): 0-100 graders, one realistic task in a real billing app, and
 > agent runs that count how many old and new records are silently wrong.
 
 ## Quickstart
@@ -49,6 +49,8 @@ src/preflight/
   fp/false_positive.py      differential check + false-positive rate
   train/rl_math.py          GRPO advantages, PPO clipped objective, KL
   runner.py                 naive vs hardened runs, subprocess + timeout (asyncio)
+  sandbox.py                one command in a new, locked-down Docker container
+  safety.py                 no internet, keys or hidden tests in the container before an AI run
   harnesses.py              exit_code, stdout, structured_naive, hardened
   exploits.py, tasks.py     cheating solutions, synthetic tasks
   audit.py, cli.py          audit loop + summary, `preflight check|audit`
@@ -66,7 +68,7 @@ benchmarks/profile_preflight.py   latency p50/p95, throughput, memory, cProfile
 ## Limitations
 
 - The local runner is **not a security sandbox**; it only runs the bundled synthetic tasks.
-  Untrusted code must run in the Docker sandbox (planned).
+  Untrusted code must run in the Docker sandbox (`sandbox.py`).
 - Synthetic tasks are tiny; results on realistic tasks are planned.
 - Rule-based exploits cover known tricks only.
 

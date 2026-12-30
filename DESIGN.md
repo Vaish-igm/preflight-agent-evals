@@ -9,7 +9,8 @@ write such changes every day. Their tests can pass while old records are silentl
 | Part | State |
 |---|---|
 | Core modules, CLI, local runner, 4 verifier styles, 6 exploits, 3 small tasks, 59 tests | Built, tested |
-| Docker sandbox, safety check, 0–100 scoring, Task 1, agent runs, report | Planned (`PLAN.md`) |
+| Docker sandbox, safety check | Built, tested |
+| 0–100 scoring, Task 1, agent runs, report | Planned (`PLAN.md`) |
 | Task 2 | Later (`later/task-2.md`) |
 
 Nothing in the "Planned" row may be described as done in a resume, README or interview.
