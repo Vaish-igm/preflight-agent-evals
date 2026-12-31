@@ -73,3 +73,12 @@ Har step ke baad 3 lines: kya kiya, kyun, kya toota.
 - Kiya: `preflight grade` ko 4 patches diye. Reference: 100. Khaali patch: 0. Test badalne wala patch: 0, wajah ke saath. `../` wala patch: mana, koi score nahi. Runs `runs/20261231_square_*` mein hain.
 - Kyun: asli app se pehle grader ko aisi jagah parakhna jahan sahi jawab pehle se pata hai.
 - Toota: kuch nahi.
+
+1. Why do we multiply by "kept"?
+An empty patch does nothing, so it should get 0. If old tests gave marks, it would get marks for free. With multiply, it gets 0. If the patch breaks old things, the score goes down.
+
+2. Why is the folder read-only?
+The AI's code runs in the same place as the hidden tests. If it could write there, it could change the tests and pass by cheating. Read-only stops that.
+
+3. Why run the tests 3 times, and with a later date?
+Some tests pass one time and fail the next time. Then we cannot trust the score. This app uses dates, so a test may pass today and fail next month. We checked both. All 398 tests passed every time.
