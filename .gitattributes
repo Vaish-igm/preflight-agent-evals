@@ -1,0 +1,2 @@
+# Task files stay byte for byte the same on every computer (no line-ending changes), so that patches always fit.
+tasks/** -text

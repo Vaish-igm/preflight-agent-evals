@@ -48,3 +48,8 @@ Har step ke baad 3 lines: kya kiya, kyun, kya toota.
 - Kiya: `score/rubric.py` mein do khaali functions, aur `test_rubric.py` mein 12 tests: `DESIGN.md` ke 6 hisaab, `points` ka 1, aur galat input ke 5.
 - Kyun: pehle tests, phir code. Tests hi batayenge ki score ka hisaab sahi hai.
 - Toota: kuch nahi. 12 naye tests abhi fail hain, kyunki code abhi khaali hai.
+
+**Step 6: billing app laana**
+- Kiya: sirf `backend` aur `LICENSE` ko `tasks/01_rule_change/repo` mein copy kiya (202 files, `.git` nahi). Har file ka fingerprint asli commit se milaya: sab same.
+- Kyun: AI ko ek asli app par kaam dena hai, aur app ka version hamesha wahi rehna chahiye.
+- Toota: app ki 196 files mein Windows wali line endings hain. Git unhe badal deta to patches fit nahi hote, isliye `.gitattributes` joda.

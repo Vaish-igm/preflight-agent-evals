@@ -1,0 +1,768 @@
+import csv
+from io import BytesIO, StringIO
+from datetime import date, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
+from sqlalchemy import case, func, or_
+from sqlalchemy.orm import Session, joinedload
+from decimal import Decimal
+
+import weasyprint
+
+from src.db.session import get_db
+from src.models.company_account import CompanyAccount
+from src.models.company import CompanyProfile
+from src.models.invoice import Invoice, InvoiceItem
+from src.models.product import Product
+from src.models.user import User
+from src.schemas.invoice import InvoiceCreate, InvoiceOut, PaginatedInvoiceOut
+from src.api.deps import get_active_company, get_current_user
+from src.services.financial_year import get_active_fy, get_fy_for_date
+from src.services.invoice_payments import build_invoice_payment_summaries
+from src.services.pdf_templates import (
+    _build_invoice_html,
+    _build_multi_copy_invoice_html,
+    _copy_label,
+)
+from src.services.invoice_processor import InvoiceProcessor
+from src.services.series import generate_next_number
+
+router = APIRouter()
+
+
+def _enrich_items_with_product_names(invoices: list[Invoice], db: Session, active_company_id: int) -> None:
+    """Attach product_name attribute to each InvoiceItem across all given invoices."""
+    all_product_ids = set()
+    for inv in invoices:
+        for item in (inv.items or []):
+            all_product_ids.add(item.product_id)
+    if not all_product_ids:
+        return
+    products = (
+        db.query(Product)
+        .filter(Product.id.in_(all_product_ids), Product.company_id == active_company_id)
+        .all()
+    )
+    product_map = {p.id: p for p in products}
+    for inv in invoices:
+        for item in (inv.items or []):
+            prod = product_map.get(item.product_id)
+            setattr(item, "product_name", prod.name if prod else None)
+
+
+def _to_invoice_out(
+    invoice: Invoice,
+    *,
+    payment_summary=None,
+) -> InvoiceOut:
+    result = InvoiceOut.model_validate(invoice)
+    if payment_summary is not None:
+        result.paid_amount = payment_summary.paid_amount
+        result.remaining_amount = payment_summary.remaining_amount
+        result.outstanding_amount = payment_summary.outstanding_amount
+        result.payment_status = payment_summary.payment_status
+        result.due_in_days = payment_summary.due_in_days
+    return result
+
+
+@router.post("", response_model=InvoiceOut, include_in_schema=False)
+@router.post("/", response_model=InvoiceOut)
+def create_invoice(
+    payload: InvoiceCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    try:
+        active_fy = get_active_fy(db, company_id=active_company.id)
+
+        # Determine which FY this invoice belongs to based on its date.
+        # If the invoice date falls within a different FY, use that FY.
+        fy_for_invoice = active_fy
+        if payload.invoice_date:
+            date_fy = get_fy_for_date(db, payload.invoice_date, company_id=active_company.id)
+            if date_fy is not None:
+                fy_for_invoice = date_fy
+        fy_id = fy_for_invoice.id if fy_for_invoice else None
+
+        invoice = Invoice(
+            total_amount=0,
+            created_by=current_user.id,
+            company_id=active_company.id,
+        )
+        db.add(invoice)
+        db.flush()
+        processor = InvoiceProcessor(db)
+        processor.apply_payload(
+            invoice,
+            payload,
+            active_company,
+            created_by=current_user.id,
+            financial_year_id=fy_id,
+            active_financial_year_id=active_fy.id if active_fy else None,
+        )
+        db.commit()
+        db.refresh(invoice)
+
+        warnings: list[str] = []
+        if active_fy and payload.invoice_date:
+            inv_date = payload.invoice_date
+            if not (active_fy.start_date <= inv_date <= active_fy.end_date):
+                warnings.append("invoice_date_outside_fy")
+
+        summary = build_invoice_payment_summaries(db, [invoice]).get(invoice.id)
+        _enrich_items_with_product_names([invoice], db, active_company.id)
+        result = _to_invoice_out(invoice, payment_summary=summary)
+        result.warnings = warnings
+        return result
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        print(f"Error creating invoice: {e}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+def _apply_invoice_filters(
+    query,
+    db: Session,
+    active_company: CompanyProfile,
+    *,
+    search: str = "",
+    show_cancelled: bool = False,
+    financial_year_id: int | None = None,
+    product_id: int | None = None,
+    include_description: bool = False,
+    voucher_type: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+):
+    """Apply the Invoice Feed filters to a base query. Shared by the list and CSV export endpoints."""
+    if not show_cancelled:
+        query = query.filter(Invoice.status == "active")
+    if financial_year_id is not None:
+        query = query.filter(Invoice.financial_year_id == financial_year_id)
+    if voucher_type is not None:
+        query = query.filter(Invoice.voucher_type == voucher_type)
+    if date_from is not None:
+        query = query.filter(func.date(Invoice.invoice_date) >= date_from)
+    if date_to is not None:
+        query = query.filter(func.date(Invoice.invoice_date) <= date_to)
+    if search.strip():
+        term = f"%{search.strip()}%"
+        product_match = Product.name.ilike(term)
+        if include_description:
+            product_match = or_(product_match, InvoiceItem.description.ilike(term))
+        product_match_subq = (
+            db.query(InvoiceItem.invoice_id)
+            .join(Product, Product.id == InvoiceItem.product_id)
+            .filter(
+                Product.company_id == active_company.id,
+                product_match,
+            )
+            .subquery()
+        )
+        query = query.filter(
+            or_(
+                Invoice.ledger_name.ilike(term),
+                Invoice.id.in_(product_match_subq),
+            )
+        )
+    if product_id is not None:
+        product_subq = db.query(InvoiceItem.invoice_id).filter(InvoiceItem.product_id == product_id).subquery()
+        query = query.filter(Invoice.id.in_(product_subq))
+    return query
+
+
+@router.get("", response_model=PaginatedInvoiceOut, include_in_schema=False)
+@router.get("/", response_model=PaginatedInvoiceOut)
+def list_invoices(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=500),
+    search: str = Query(""),
+    show_cancelled: bool = Query(False),
+    financial_year_id: int | None = Query(None),
+    product_id: int | None = Query(None),
+    include_description: bool = Query(False),
+    voucher_type: str | None = Query(None),
+    date_from: date | None = Query(None),
+    date_to: date | None = Query(None),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    try:
+      base = _apply_invoice_filters(
+        db.query(Invoice).filter(Invoice.company_id == active_company.id),
+        db,
+        active_company,
+        search=search,
+        show_cancelled=show_cancelled,
+        financial_year_id=financial_year_id,
+        product_id=product_id,
+        include_description=include_description,
+        voucher_type=voucher_type,
+        date_from=date_from,
+        date_to=date_to,
+      )
+
+      summary_row = base.with_entities(
+        func.coalesce(func.sum(Invoice.total_amount), 0),
+        func.coalesce(func.sum(case((Invoice.voucher_type == "purchase", Invoice.total_amount), else_=0)), 0),
+        func.coalesce(func.sum(case((Invoice.voucher_type == "sales", Invoice.total_amount), else_=0)), 0),
+        func.coalesce(func.sum(case((Invoice.status == "cancelled", Invoice.total_amount), else_=0)), 0),
+        func.coalesce(func.sum(case((Invoice.status == "active", Invoice.total_amount), else_=0)), 0),
+      ).one()
+
+      total_listed = Decimal(summary_row[0] or 0)
+      credit_total = Decimal(summary_row[1] or 0)
+      debit_total = Decimal(summary_row[2] or 0)
+      cancelled_total = Decimal(summary_row[3] or 0)
+      active_total = Decimal(summary_row[4] or 0)
+      others_total = total_listed - (credit_total + debit_total + cancelled_total)
+
+      total = base.count()
+      invoices = (
+        base.options(joinedload(Invoice.ledger), joinedload(Invoice.items))
+        .order_by(Invoice.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+      )
+
+      payment_summaries = build_invoice_payment_summaries(db, invoices)
+      _enrich_items_with_product_names(invoices, db, active_company.id)
+      items = [_to_invoice_out(invoice, payment_summary=payment_summaries.get(invoice.id)) for invoice in invoices]
+
+      visible_page_total = sum((Decimal(str(item.total_amount or 0)) for item in items), Decimal("0"))
+
+      return PaginatedInvoiceOut(
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=(total + page_size - 1) // page_size if total > 0 else 1,
+        summary=PaginatedInvoiceOut.SummaryMeta(
+          total_listed=float(total_listed),
+          credit_total=float(credit_total),
+          debit_total=float(debit_total),
+          cancelled_total=float(cancelled_total),
+          active_total=float(active_total),
+          others_total=float(others_total),
+          visible_page_total=float(visible_page_total),
+          visible_page_count=len(items),
+          filtered_count=total,
+          include_cancelled=show_cancelled,
+          financial_year_id=financial_year_id,
+        ),
+      )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+_VOUCHER_TYPE_LABELS = {"sales": "Sales", "purchase": "Purchase"}
+
+_CSV_COLUMNS = [
+    "Invoice Number",
+    "Invoice Date",
+    "Voucher Type",
+    "Party Name",
+    "GSTIN",
+    "Taxable Value",
+    "CGST",
+    "SGST",
+    "IGST",
+    "Grand Total",
+    "Payment Status",
+]
+
+
+@router.get("/export")
+def export_invoices_csv(
+    search: str = Query(""),
+    show_cancelled: bool = Query(False),
+    financial_year_id: int | None = Query(None),
+    product_id: int | None = Query(None),
+    include_description: bool = Query(False),
+    voucher_type: str | None = Query(None),
+    date_from: date | None = Query(None),
+    date_to: date | None = Query(None),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    """Export every invoice matching the current Invoice Feed filters as CSV (all pages)."""
+    try:
+        base = _apply_invoice_filters(
+            db.query(Invoice).filter(Invoice.company_id == active_company.id),
+            db,
+            active_company,
+            search=search,
+            show_cancelled=show_cancelled,
+            financial_year_id=financial_year_id,
+            product_id=product_id,
+            include_description=include_description,
+            voucher_type=voucher_type,
+            date_from=date_from,
+            date_to=date_to,
+        )
+
+        invoices = (
+            base.options(joinedload(Invoice.ledger))
+            .order_by(Invoice.id.desc())
+            .all()
+        )
+        payment_summaries = build_invoice_payment_summaries(db, invoices)
+
+        buffer = StringIO(newline="")
+        writer = csv.writer(buffer)
+        writer.writerow(_CSV_COLUMNS)
+        for invoice in invoices:
+            summary = payment_summaries.get(invoice.id)
+            payment_status = summary.payment_status if summary else "unpaid"
+            invoice_date = invoice.invoice_date.date().isoformat() if invoice.invoice_date else ""
+            writer.writerow([
+                invoice.invoice_number or "",
+                invoice_date,
+                _VOUCHER_TYPE_LABELS.get(invoice.voucher_type, invoice.voucher_type or ""),
+                invoice.ledger_name or "",
+                invoice.ledger_gst or "",
+                f"{Decimal(invoice.taxable_amount or 0):.2f}",
+                f"{Decimal(invoice.cgst_amount or 0):.2f}",
+                f"{Decimal(invoice.sgst_amount or 0):.2f}",
+                f"{Decimal(invoice.igst_amount or 0):.2f}",
+                f"{Decimal(invoice.total_amount or 0):.2f}",
+                payment_status,
+            ])
+
+        # utf-8-sig: the BOM makes Excel read non-ASCII party names / symbols correctly.
+        csv_bytes = buffer.getvalue().encode("utf-8-sig")
+        filename = f"invoices_{date.today().isoformat()}.csv"
+        return StreamingResponse(
+            BytesIO(csv_bytes),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/dues", response_model=PaginatedInvoiceOut)
+def list_due_invoices(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=500),
+    search: str = Query(""),
+    ledger_id: int | None = Query(None),
+    due_date_from: date | None = Query(None),
+    due_date_to: date | None = Query(None),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    try:
+        base = (
+            db.query(Invoice)
+            .options(joinedload(Invoice.ledger), joinedload(Invoice.items))
+            .filter(
+                Invoice.company_id == active_company.id,
+                Invoice.voucher_type == "sales",
+                Invoice.status == "active",
+                Invoice.due_date.isnot(None),
+            )
+        )
+
+        if ledger_id is not None:
+            base = base.filter(Invoice.ledger_id == ledger_id)
+        if search.strip():
+            base = base.filter(Invoice.ledger_name.ilike(f"%{search.strip()}%"))
+        if due_date_from is not None:
+            base = base.filter(Invoice.due_date >= datetime.combine(due_date_from, datetime.min.time()))
+        if due_date_to is not None:
+            base = base.filter(Invoice.due_date <= datetime.combine(due_date_to, datetime.max.time()))
+
+        invoices = base.order_by(Invoice.due_date.asc(), Invoice.invoice_date.asc(), Invoice.id.asc()).all()
+        payment_summaries = build_invoice_payment_summaries(db, invoices)
+        outstanding_invoices = [
+            invoice
+            for invoice in invoices
+            if payment_summaries[invoice.id].remaining_amount > 0
+        ]
+
+        total = len(outstanding_invoices)
+        page_start = (page - 1) * page_size
+        page_end = page_start + page_size
+        paged_invoices = outstanding_invoices[page_start:page_end]
+        _enrich_items_with_product_names(paged_invoices, db, active_company.id)
+        items = [_to_invoice_out(invoice, payment_summary=payment_summaries.get(invoice.id)) for invoice in paged_invoices]
+
+        total_listed = sum((Decimal(str(invoice.total_amount or 0)) for invoice in outstanding_invoices), Decimal("0"))
+        visible_page_total = sum((Decimal(str(item.total_amount or 0)) for item in items), Decimal("0"))
+
+        return PaginatedInvoiceOut(
+            items=items,
+            total=total,
+            page=page,
+            page_size=page_size,
+            total_pages=(total + page_size - 1) // page_size if total > 0 else 1,
+            summary=PaginatedInvoiceOut.SummaryMeta(
+                total_listed=float(total_listed),
+                credit_total=0.0,
+                debit_total=float(total_listed),
+                cancelled_total=0.0,
+                active_total=float(total_listed),
+                others_total=0.0,
+                visible_page_total=float(visible_page_total),
+                visible_page_count=len(items),
+                filtered_count=total,
+                include_cancelled=False,
+                financial_year_id=None,
+            ),
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/{invoice_id}", response_model=InvoiceOut)
+def get_invoice(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    invoice = (
+        db.query(Invoice)
+        .options(joinedload(Invoice.ledger), joinedload(Invoice.items))
+        .filter(Invoice.id == invoice_id, Invoice.company_id == active_company.id)
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
+    _enrich_items_with_product_names([invoice], db, active_company.id)
+    summary = build_invoice_payment_summaries(db, [invoice]).get(invoice.id)
+    return _to_invoice_out(invoice, payment_summary=summary)
+
+
+@router.put("/{invoice_id}", response_model=InvoiceOut)
+def update_invoice(
+    invoice_id: int,
+    payload: InvoiceCreate,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    invoice = (
+        db.query(Invoice)
+        .options(joinedload(Invoice.items))
+        .filter(Invoice.id == invoice_id, Invoice.company_id == active_company.id)
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
+
+    if invoice.status == "cancelled":
+        raise HTTPException(
+            status_code=400,
+            detail="Cancelled invoices cannot be edited. Restore the invoice first.",
+        )
+
+    try:
+        active_fy = get_active_fy(db, company_id=active_company.id)
+
+        processor = InvoiceProcessor(db)
+        processor.apply_inventory_delta_for_update(
+            invoice,
+            payload,
+            company_id=active_company.id,
+        )
+
+        for item in list(invoice.items):
+            db.delete(item)
+        db.flush()
+
+        processor.apply_payload(
+            invoice,
+            payload,
+            active_company,
+            regenerate_number=False,
+            apply_inventory_changes=False,
+        )
+        db.commit()
+        db.refresh(invoice)
+
+        warnings: list[str] = []
+        if active_fy and payload.invoice_date:
+            inv_date = payload.invoice_date
+            if not (active_fy.start_date <= inv_date <= active_fy.end_date):
+                warnings.append("invoice_date_outside_fy")
+
+        summary = build_invoice_payment_summaries(db, [invoice]).get(invoice.id)
+        _enrich_items_with_product_names([invoice], db, active_company.id)
+        result = _to_invoice_out(invoice, payment_summary=summary)
+        result.warnings = warnings
+        return result
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
+
+
+
+
+def _build_invoice_pdf(invoice: Invoice, products: list[Product], invoice_bank_accounts: list[CompanyAccount], active_company: CompanyProfile | None = None) -> BytesIO:
+    show_sku = active_company.show_sku_on_pdf if active_company else True
+    html = _build_invoice_html(invoice, products, invoice_bank_accounts, copy_label=_copy_label(1), show_sku=show_sku)
+    pdf_bytes = weasyprint.HTML(string=html).write_pdf()
+    buf = BytesIO(pdf_bytes)
+    return buf
+
+
+def _build_multi_copy_invoice_pdf(invoice: Invoice, products: list[Product], invoice_bank_accounts: list[CompanyAccount], copies: int, active_company: CompanyProfile | None = None) -> BytesIO:
+    show_sku = active_company.show_sku_on_pdf if active_company else True
+    html = _build_multi_copy_invoice_html(invoice, products, invoice_bank_accounts, copies, show_sku=show_sku)
+    pdf_bytes = weasyprint.HTML(string=html).write_pdf()
+    buf = BytesIO(pdf_bytes)
+    return buf
+
+
+@router.get("/{invoice_id}/pdf")
+def download_invoice_pdf(
+    invoice_id: int,
+    copies: int = Query(default=1, ge=1, le=10),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    invoice = (
+        db.query(Invoice)
+        .options(joinedload(Invoice.items), joinedload(Invoice.ledger))
+        .filter(Invoice.id == invoice_id, Invoice.company_id == active_company.id)
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
+
+    product_ids = [item.product_id for item in (invoice.items or [])]
+    products = (
+      db.query(Product)
+      .filter(Product.id.in_(product_ids), Product.company_id == active_company.id)
+      .all()
+      if product_ids
+      else []
+    )
+
+    invoice_bank_accounts = (
+      db.query(CompanyAccount)
+      .filter(
+        CompanyAccount.is_active.is_(True),
+        CompanyAccount.account_type == "bank",
+        CompanyAccount.display_on_invoice.is_(True),
+        CompanyAccount.company_id == active_company.id,
+      )
+      .order_by(CompanyAccount.display_name.asc(), CompanyAccount.id.asc())
+      .all()
+    )
+
+    pdf_buffer = _build_multi_copy_invoice_pdf(invoice, products, invoice_bank_accounts, copies, active_company=active_company)
+    filename = f"invoice_{invoice.invoice_number or invoice.id}.pdf"
+
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.delete("/{invoice_id}", response_model=InvoiceOut)
+def cancel_invoice(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    invoice = (
+        db.query(Invoice)
+        .options(joinedload(Invoice.items))
+        .filter(Invoice.id == invoice_id, Invoice.company_id == active_company.id)
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
+
+    if invoice.status == "cancelled":
+        raise HTTPException(status_code=400, detail="Invoice is already cancelled")
+
+    try:
+        processor = InvoiceProcessor(db)
+        processor.reverse_inventory(invoice)
+        invoice.status = "cancelled"
+        db.commit()
+        db.refresh(invoice)
+        return invoice
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/{invoice_id}/restore", response_model=InvoiceOut)
+def restore_invoice(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    invoice = (
+        db.query(Invoice)
+        .options(joinedload(Invoice.items))
+        .filter(Invoice.id == invoice_id, Invoice.company_id == active_company.id)
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
+
+    if invoice.status != "cancelled":
+        raise HTTPException(status_code=400, detail="Invoice is not cancelled")
+
+    try:
+        processor = InvoiceProcessor(db)
+        processor.restore_inventory(invoice, company_id=active_company.id)
+        invoice.status = "active"
+        db.commit()
+        db.refresh(invoice)
+        return invoice
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/{invoice_id}/duplicate")
+def duplicate_invoice(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    active_company: CompanyProfile = Depends(get_active_company),
+):
+    """Duplicate an existing invoice as a new DRAFT invoice.
+
+    Copies customer, billing/shipping details, line items, notes, and terms.
+    Generates a new invoice number and sets status to 'active'.
+    Does NOT copy: original invoice number, creation date, payment status,
+    e-invoice refs, e-way bill refs, audit info.
+    """
+    original = (
+        db.query(Invoice)
+        .options(joinedload(Invoice.items))
+        .filter(Invoice.id == invoice_id, Invoice.company_id == active_company.id)
+        .first()
+    )
+    if not original:
+        raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
+
+    try:
+        active_fy = get_active_fy(db, company_id=active_company.id)
+        fy_id = active_fy.id if active_fy else None
+
+        new_invoice = Invoice(
+            total_amount=float(original.total_amount),
+            created_by=original.created_by,
+            company_id=active_company.id,
+            # Copy snapshot fields from original
+            ledger_id=original.ledger_id,
+            ledger_name=original.ledger_name,
+            ledger_address=original.ledger_address,
+            ledger_gst=original.ledger_gst,
+            ledger_phone=original.ledger_phone,
+            company_name=original.company_name,
+            company_address=original.company_address,
+            company_gst=original.company_gst,
+            company_phone=original.company_phone,
+            company_email=original.company_email,
+            company_website=original.company_website,
+            company_currency_code=original.company_currency_code,
+            company_bank_name=original.company_bank_name,
+            company_branch_name=original.company_branch_name,
+            company_account_name=original.company_account_name,
+            company_account_number=original.company_account_number,
+            company_ifsc_code=original.company_ifsc_code,
+            voucher_type=original.voucher_type,
+            supplier_invoice_number=original.supplier_invoice_number,
+            reference_notes=original.reference_notes,
+            tax_inclusive=original.tax_inclusive,
+            apply_round_off=original.apply_round_off,
+            discount_type=original.discount_type,
+            discount_value=original.discount_value,
+            financial_year_id=fy_id,
+            shipping_address=original.shipping_address,
+            shipping_address_label=original.shipping_address_label,
+            company_logo_data=original.company_logo_data,
+            company_logo_mime_type=original.company_logo_mime_type,
+            company_additional_info=original.company_additional_info,
+            company_terms_text=original.company_terms_text,
+            # NEW fields
+            status="active",
+            taxable_amount=original.taxable_amount,
+            total_tax_amount=original.total_tax_amount,
+            cgst_amount=original.cgst_amount,
+            sgst_amount=original.sgst_amount,
+            igst_amount=original.igst_amount,
+            round_off_amount=original.round_off_amount,
+        )
+        db.add(new_invoice)
+        db.flush()
+
+        # Generate new invoice number
+        new_invoice.invoice_number = generate_next_number(
+            db,
+            new_invoice.voucher_type,
+            fy_id,
+            datetime.utcnow().date(),
+            fy_id,
+            company_id=active_company.id,
+        )
+
+        # Copy line items
+        for item in (original.items or []):
+            new_item = InvoiceItem(
+                invoice_id=new_invoice.id,
+                product_id=item.product_id,
+                hsn_sac=item.hsn_sac,
+                quantity=item.quantity,
+                unit_price=item.unit_price,
+                gst_rate=item.gst_rate,
+                taxable_amount=item.taxable_amount,
+                tax_amount=item.tax_amount,
+                cgst_amount=item.cgst_amount,
+                sgst_amount=item.sgst_amount,
+                igst_amount=item.igst_amount,
+                line_total=item.line_total,
+                description=item.description,
+                discount_type=item.discount_type,
+                discount_value=item.discount_value,
+            )
+            db.add(new_item)
+
+        # Restore original invoice's snapshot for the new one's `invoice_date`
+        new_invoice.invoice_date = datetime.utcnow()
+
+        db.commit()
+        db.refresh(new_invoice)
+
+        return {"id": new_invoice.id, "invoice_number": new_invoice.invoice_number}
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))

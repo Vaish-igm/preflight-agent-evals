@@ -1,0 +1,85 @@
+from sqlalchemy import Boolean, Column, Integer, ForeignKey, DateTime, Numeric, String, Text
+from sqlalchemy.orm import relationship
+from datetime import datetime
+from src.db.base import Base
+
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+
+    id = Column(Integer, primary_key=True, index=True)
+    invoice_number = Column(String, nullable=True, unique=True, index=True)
+    company_id = Column(Integer, ForeignKey("company_profiles.id"), nullable=True, index=True)
+    ledger_id = Column("buyer_id", Integer, ForeignKey("buyers.id"), nullable=True)
+    ledger_name = Column("buyer_name", String, nullable=True)
+    ledger_address = Column("buyer_address", String, nullable=True)
+    ledger_gst = Column("buyer_gst", String, nullable=True)
+    ledger_phone = Column("buyer_phone", String, nullable=True)
+    company_name = Column(String, nullable=True)
+    company_address = Column(String, nullable=True)
+    company_gst = Column(String, nullable=True)
+    company_phone = Column(String, nullable=True)
+    company_email = Column(String, nullable=True)
+    company_website = Column(String, nullable=True)
+    company_currency_code = Column(String, nullable=True)
+    company_bank_name = Column(String, nullable=True)
+    company_branch_name = Column(String, nullable=True)
+    company_account_name = Column(String, nullable=True)
+    company_account_number = Column(String, nullable=True)
+    company_ifsc_code = Column(String, nullable=True)
+    voucher_type = Column(String, nullable=False, default="sales")
+    supplier_invoice_number = Column(String, nullable=True)
+    reference_notes = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="active")
+    credit_status = Column(String, nullable=False, default="not_credited")
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+    taxable_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    total_tax_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    cgst_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    sgst_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    igst_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    total_amount = Column(Numeric(10, 2), nullable=False)
+    invoice_date = Column(DateTime, nullable=False, default=datetime.utcnow)
+    due_date = Column(DateTime, nullable=True)
+    tax_inclusive = Column(Boolean, nullable=False, default=False)
+    apply_round_off = Column(Boolean, nullable=False, default=False)
+    round_off_amount = Column(Numeric(5, 2), nullable=False, default=0)
+    discount_type = Column(String(20), nullable=True)
+    discount_value = Column(Numeric(10, 2), nullable=True)
+    financial_year_id = Column(Integer, ForeignKey("financial_years.id"), nullable=True)
+    shipping_address = Column(Text, nullable=True)
+    shipping_address_label = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    # Company branding fields snapped for per-invoice PDF rendering
+    company_logo_data = Column(Text, nullable=True)
+    company_logo_mime_type = Column(String(50), nullable=True)
+    company_additional_info = Column(Text, nullable=True)
+    company_terms_text = Column(Text, nullable=True)
+
+    ledger = relationship("Buyer", back_populates="invoices")
+    items = relationship("InvoiceItem", back_populates="invoice", cascade="all, delete-orphan")
+    payment_allocations = relationship("PaymentInvoiceAllocation", back_populates="invoice", cascade="all, delete-orphan")
+
+
+class InvoiceItem(Base):
+    __tablename__ = "invoice_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    invoice_id = Column(Integer, ForeignKey("invoices.id"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
+    hsn_sac = Column(String, nullable=True)
+    quantity = Column(Numeric(12, 3), nullable=False)
+    unit_price = Column(Numeric(10, 2), nullable=False)
+    gst_rate = Column(Numeric(5, 2), nullable=False, default=0)
+    taxable_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    tax_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    cgst_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    sgst_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    igst_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    line_total = Column(Numeric(10, 2), nullable=False)
+    description = Column(Text, nullable=True)
+    discount_type = Column(String(20), nullable=True)
+    discount_value = Column(Numeric(10, 2), nullable=True)
+
+    invoice = relationship("Invoice", back_populates="items")
