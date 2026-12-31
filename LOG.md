@@ -175,3 +175,10 @@ The original app already gets them right, so the AI did nothing to earn them. If
 
 Why not show all the tests to the AI?
 The AI could write code that only passes those tests, for example by fixing the same dates and rates in the code. It would get a high score without following the rules. The 3 examples show the AI what is expected. The hidden tests use other dates and rates to check if the rules really work. In our check, the 3 examples caught only 5 of 17 mistakes, but the hidden tests caught all 17.
+
+## Day 5 (31 Dec 2026)
+
+**Step 1: report card ka command**
+- Kiya: `preflight report-card` ek task ke har patch ko grade karta hai aur expected score se milakar PASS ya FAIL likhta hai. Ek patch 5 baar chalta hai.
+- Kyun: grader khud ek program hai, uski bhi pariksha honi chahiye. Expected score pehle likhna zaroori hai, isliye uske bina command chalta hi nahi.
+- Toota: kuch nahi.

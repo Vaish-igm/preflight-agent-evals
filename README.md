@@ -56,9 +56,10 @@ src/preflight/
   sandbox.py                one command in a new, locked-down Docker container
   safety.py                 no internet, keys or hidden tests in the container before an AI run
   grade.py                  one patch in, one score out: sandbox, hidden tests, cheating checks, saved run
+  report_card.py            tests the grader: every patch in report_card/ must get its expected score
   harnesses.py              exit_code, stdout, structured_naive, hardened
   exploits.py, tasks.py     cheating solutions, synthetic tasks
-  audit.py, cli.py          audit loop + summary, `preflight check|audit|grade`
+  audit.py, cli.py          audit loop + summary, `preflight check|audit|grade|report-card`
 tasks/00_square                   a tiny task that tests the grader itself
 tasks/01_rule_change              the first real task: ticket, rules, billing app, a correct solution, hidden tests, 24 bills
 tests/{unit,reward_hacking,verifier_consistency,sandbox_safety}

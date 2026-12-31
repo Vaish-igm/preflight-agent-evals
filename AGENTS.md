@@ -65,4 +65,5 @@ results/         final AI runs, used by docs/RESULTS.md (to be built)
 ## Commands
 - Tests: `python -m pytest -q`
 - Grade one patch: `python -m preflight grade --task <folder> --patch <file>`
+- Test the grader of a task: `python -m preflight report-card --task <folder>`
 - Full preflight: `bash scripts/run_preflight.sh` (Windows: `scripts\run_preflight.ps1`)

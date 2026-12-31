@@ -1,4 +1,4 @@
-"""Command line: `preflight check`, `preflight audit` and `preflight grade`."""
+"""Command line: `preflight check`, `preflight audit`, `preflight grade` and `preflight report-card`."""
 import argparse
 import json
 import sys
@@ -10,6 +10,7 @@ from preflight.audit import run_audit, summarize
 from preflight.config import load_config
 from preflight.grade import grade
 from preflight.logging_utils import get_logger, log
+from preflight.report_card import report_card
 from preflight.tasks import SAMPLE_TASKS
 
 
@@ -65,6 +66,23 @@ def _cmd_grade(args):
     return 0
 
 
+def _cmd_report_card(args):
+    """Grade every patch in report_card/ and print PASS or FAIL for each row."""
+    run_dir = Path(args.out or f"runs/{time.strftime('%Y%m%d_%H%M%S')}")
+    rows = report_card(args.task, run_dir)
+    print(f"{'PATCH':<36}{'EXPECTED':<12}SCORE")
+    for row in rows:
+        expected, score = row["expected"], row["score"]
+        if isinstance(expected, list):
+            expected = " to ".join(f"{x:g}" for x in dict.fromkeys(expected))          # [0, 0] is just 0
+        score = ", ".join(f"{x:g}" for x in dict.fromkeys(score if isinstance(score, list) else [score]))
+        verdict = "PASS" if row["passed"] else "FAIL"
+        print(f"{row['patch']:<36}{expected:<12}{score:<9}{verdict}  {'; '.join(row['reasons'])}".rstrip())
+    passed = sum(row["passed"] for row in rows)
+    print(f"{passed} of {len(rows)} rows pass. Saved in {run_dir}")
+    return 0 if passed == len(rows) else 1
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="preflight", description=__doc__)
     p.add_argument("--version", action="version", version=__version__)
@@ -78,9 +96,13 @@ def main(argv=None):
     g.add_argument("--task", required=True, help="task folder, for example tasks/00_square")
     g.add_argument("--patch", required=True, help="the patch file to grade")
     g.add_argument("--out", default=None, help="run folder (default: runs/<timestamp>)")
+    r = sub.add_parser("report-card")
+    r.add_argument("--task", required=True, help="task folder with report_card/expected.json")
+    r.add_argument("--out", default=None, help="run folder (default: runs/<timestamp>)")
     args = p.parse_args(argv)
     try:
-        return {"check": _cmd_check, "audit": _cmd_audit, "grade": _cmd_grade}[args.cmd](args)
+        return {"check": _cmd_check, "audit": _cmd_audit, "grade": _cmd_grade,
+                "report-card": _cmd_report_card}[args.cmd](args)
     except (ValueError, RuntimeError, OSError) as e:       # bad settings, a refused patch, Docker not running
         print(f"error: {str(e) or type(e).__name__}", file=sys.stderr)
         return 2
