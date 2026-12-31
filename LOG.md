@@ -1,78 +1,78 @@
 # Log
 
-Har step ke baad 3 lines: kya kiya, kyun, kya toota.
+3 lines after every step: what was done, why, and what broke.
 
 ## Day 1 (31 Dec 2026)
 
-**Step 1: modules samajhna**
-- Kiya: `src/preflight` ka har module padha aur ek table mein samjhaya. Code nahi badla.
-- Kyun: jo cheez samajh nahi aati, use badalna risky hai.
-- Toota: kuch nahi.
+**Step 1: understand the modules**
+- Done: read every module in `src/preflight` and explained each one in a table. No code was changed.
+- Why: it is risky to change something that you do not understand.
+- Broke: nothing.
 
-**Step 2: computer check**
-- Kiya: Python 3.13, Git 2.54, Docker 29.9 (`hello-world` chala) aur 243 GB khaali disk. Sab theek.
-- Kyun: aage ke saare steps inhi par chalte hain.
-- Toota: kuch nahi, par RAM kam hai (5.9 GB, us waqt sirf 0.6 GB khaali). Docker ke saath baaki apps band rakho.
+**Step 2: check the computer**
+- Done: Python 3.13, Git 2.54, Docker 29.9 (`hello-world` ran) and 243 GB of free disk. All fine.
+- Why: every later step needs them.
+- Broke: nothing, but there is little RAM (5.9 GB, and only 0.6 GB was free at that time). Keep other apps closed while Docker runs.
 
-**Step 3: purana code chalana**
-- Kiya: `scripts/run_preflight.ps1` chalaya: 59 passed aur PREFLIGHT OK. numpy aur pytest pehle se the, isliye kuch install nahi kiya.
-- Kyun: naya code likhne se pehle pata hona chahiye ki purana sahi chalta hai.
-- Toota: kuch nahi, par profile ke time numbers par bharosa mat karo: 4 workers se 5.77 guna speed sach nahi lagti.
+**Step 3: run the old code**
+- Done: ran `scripts/run_preflight.ps1`: 59 passed and PREFLIGHT OK. numpy and pytest were already there, so nothing was installed.
+- Why: before writing new code, we must know that the old code works.
+- Broke: nothing, but do not trust the timing numbers of the profile: 5.77 times faster with 4 workers does not look true.
 
 **Step 4: GitHub**
-- Kiya: CI file (`.github/workflows/tests.yml`), `LOG.md` aur `IDEAS.md` banaye. `days/`, `later/` aur `START-HERE.md` git se bahar hain.
-- Kyun: har push par GitHub khud tests chalayega, aur personal files sirf laptop par rahengi.
-- Toota: GitHub login ka code do baar expire hua. Push ke baad CI ka pehla run GitHub ke incident ki wajah se kareeb 2.5 ghante queue mein raha, phir green hua: 82 passed.
+- Done: made the CI file (`.github/workflows/tests.yml`), `LOG.md` and `IDEAS.md`. `days/`, `later/` and `START-HERE.md` stay out of git.
+- Why: GitHub runs the tests by itself on every push, and personal files stay on the laptop only.
+- Broke: the code for the GitHub login expired twice. After the push, the first CI run waited in the queue for about 2.5 hours because of an incident at GitHub. Then it was green: 82 passed.
 
 **Step 5: sandbox**
-- Kiya: `docker/Dockerfile` aur `sandbox.py`. Har command naye container mein chalti hai: internet band, normal user, memory, CPU, process aur time ki limit.
-- Kyun: AI ka code laptop ko nuksan na pahunchaye aur internet se jawab na laaye.
-- Toota: work folder na ho to Docker chup-chaap khaali folder bana deta tha. Ab code pehle hi error deta hai.
+- Done: `docker/Dockerfile` and `sandbox.py`. Every command runs in a new container: no internet, a normal user, and limits on memory, CPU, processes and time.
+- Why: the AI's code must not harm the laptop or bring answers from the internet.
+- Broke: when the work folder was missing, Docker silently made an empty one. Now the code stops with an error before that.
 
 **Step 6: safety check**
-- Kiya: `safety.py` container ke andar 3 cheezein dekhta hai: internet, keys, hidden tests. 1 saaf container accept hua, 3 leaky refuse hue.
-- Kyun: agar jawab ya key andar reh gayi, to AI ka score jhootha hoga.
-- Toota: kuch nahi. Check crash ho jaye, tab bhi run shuru nahi hota.
+- Done: `safety.py` looks for 3 things inside the container: internet, keys, hidden tests. 1 clean container was accepted, and 3 leaky ones were refused.
+- Why: if an answer or a key is left inside, the AI's score is false.
+- Broke: nothing. Even if the check itself crashes, the run does not start.
 
-**Day 1: mere shabdon mein**
+**Day 1: in my own words**
 
-1. Aaj kya bana: AI ka code chalane ke liye ek band dabba (sandbox), AI se pehle uski talaashi (safety check), aur GitHub par apne aap tests chalane ki file (CI).
-2. Kyun zaroori hai: AI internet se jawab copy na kare, laptop ko nuksan na ho, aur score par bharosa ho sake.
-3. Kya atka: GitHub login ka code baar-baar expire hua, aur CI GitHub ki queue mein ruka raha.
-4. AI ne kya galat kiya, ya kya theek karwana pada: sandbox ke pehle code mein work folder na hone par bhi container khaali folder ke saath chal jaata tha. Test ne pakda, phir theek hua. Personal files bhi pehle commit mein chali gayi thi, push se pehle hatwayi.
-5. Kya naya seekha: code 0 ka matlab "sahi jawab" nahi hota. Aur "fail closed": jaanch poori na ho, to run roko.
+1. What was built today: a closed box to run the AI's code (sandbox), a search of that box before the AI starts (safety check), and a file that makes GitHub run the tests by itself (CI).
+2. Why it is needed: so that the AI cannot copy answers from the internet, the laptop is not harmed, and the score can be trusted.
+3. What got stuck: the code for the GitHub login expired again and again, and CI waited in GitHub's queue.
+4. What the AI did wrong, or what had to be fixed: in the first sandbox code, the container ran with an empty folder even when the work folder was missing. A test caught it, and then it was fixed. Personal files had also gone into the first commit; I had them removed before the push.
+5. What I learned: code 0 does not mean "right answer". And "fail closed": if the check is not complete, stop the run.
 
 ## Day 2 (31 Dec 2026)
 
-**Step 1: score ka dhaancha**
-- Kiya: `score/rubric.py` mein do khaali functions, aur `test_rubric.py` mein 12 tests: `DESIGN.md` ke 6 hisaab, `points` ka 1, aur galat input ke 5.
-- Kyun: pehle tests, phir code. Tests hi batayenge ki score ka hisaab sahi hai.
-- Toota: kuch nahi. 12 naye tests abhi fail hain, kyunki code abhi khaali hai.
+**Step 1: the outline of the score code**
+- Done: two empty functions in `score/rubric.py`, and 12 tests in `test_rubric.py`: the 6 worked cases of `DESIGN.md`, 1 for `points`, and 5 for wrong input.
+- Why: tests first, then code. The tests will tell if the score is worked out correctly.
+- Broke: nothing. The 12 new tests fail for now, because the code is still empty.
 
-**Step 6: billing app laana**
-- Kiya: sirf `backend` aur `LICENSE` ko `tasks/01_rule_change/repo` mein copy kiya (202 files, `.git` nahi). Har file ka fingerprint asli commit se milaya: sab same.
-- Kyun: AI ko ek asli app par kaam dena hai, aur app ka version hamesha wahi rehna chahiye.
-- Toota: is laptop ka Git files ki line endings badal deta hai, aur tab patches fit nahi hote. Isliye `.gitattributes` joda. (Maine pehle galat gina tha ki 196 files mein Windows line endings hain. Asal mein ek bhi nahi.)
+**Step 6: bring in the billing app**
+- Done: copied only `backend` and `LICENSE` into `tasks/01_rule_change/repo` (202 files, without `.git`). Compared the fingerprint of every file with the original commit: all the same.
+- Why: the AI must work on a real app, and the version of the app must always stay the same.
+- Broke: Git on this laptop changes the line endings of files, and then patches do not fit. So `.gitattributes` was added. (The AI assistant first counted wrongly that 196 files had Windows line endings. In fact, not one had them.)
 
-**Step 7: app ko offline chalana**
-- Kiya: app ki image banayi (`tasks/01_rule_change/Dockerfile`) aur uske apne tests 3 baar sandbox mein chalaye: har baar 398 pass, 0 skip. Ghadi 5 January aur 1 April 2027 par karke bhi 398 pass. Koi test chhodna nahi pada.
-- Kyun: AI ko aisi app chahiye jo bina internet aur bina database server ke chale. Aur jo test tareekh badalne se fail ho, wo score ko galat kar dega.
-- Toota: app start hote hi Postgres maangti thi. `app_main.py` mein ek line badli: migrations ab sirf Postgres par chalti hain.
+**Step 7: run the app offline**
+- Done: built the image of the app (`tasks/01_rule_change/Dockerfile`) and ran the app's own tests 3 times in the sandbox: 398 passed and 0 skipped every time. With the clock set to 5 January and to 1 April 2027, again 398 passed. No test had to be left out.
+- Why: the AI needs an app that runs without internet and without a database server. And a test that fails when the date changes would make the score wrong.
+- Broke: the app asked for Postgres as soon as it started. One line in `app_main.py` was changed: migrations now run only on Postgres.
 
-**Step 4: `preflight grade` command**
-- Kiya: `grade.py`. App ki copy → safety check → patch → hidden tests → har test group naye container mein → `rubric.final_score` → sab kuch `runs/<time>/` mein save. Settings `task.yaml` se aati hain. Naya library: PyYAML (pehle se installed tha).
-- Kyun: ek hi command se har patch ko ek jaisa number mile. Tests chalte waqt project folder read-only hai, to AI ka code hidden tests badal nahi sakta.
-- Toota: Git ki do chhupi aadatein mili. Wo is laptop par line endings badal deta tha, aur kisi doosre git project ke andar patch chup-chaap chhod deta tha. Dono band ki, dono ke test hain.
+**Step 4: the `preflight grade` command**
+- Done: `grade.py`. Copy of the app → safety check → patch → hidden tests → every test group in a new container → `rubric.final_score` → everything saved in `runs/<time>/`. The settings come from `task.yaml`. New library: PyYAML (it was already installed).
+- Why: one command must score every patch in the same way. The project folder is read-only while the tests run, so the AI's code cannot change the hidden tests.
+- Broke: two hidden habits of Git were found. It changed the line endings on this laptop, and it silently skipped a patch inside another git project. Both are switched off, and both have a test.
 
-**Step 2 aur 3: `rubric.py` aur uska review**
-- Kiya: score ka poora code project owner ne khud likha. AI ne sirf review kiya: 12 tests pass, aur 20,000 random inputs par bhi koi galat score nahi.
-- Kyun: score is project ka dil hai, aur interview mein isi par sawaal aayenge.
-- Toota: ek kami mili. `groups` mein ek group chhoot jaye, to error nahi aata, score chup-chaap kam ho jata hai (100 ki jagah 70). `grade.py` dono naam ek hi jagah se leta hai, isliye wahan aisa nahi hota.
+**Steps 2 and 3: `rubric.py` and its review**
+- Done: the project owner personally wrote all of the score code. The AI assistant only reviewed it: 12 tests passed, and 20,000 random inputs gave no wrong score either.
+- Why: the score is the heart of this project, and people will ask questions about it.
+- Broke: one gap was found. If a group is missing in `groups`, there is no error; the score silently becomes lower (70 instead of 100). `grade.py` takes both names from one place, so this does not happen there.
 
-**Step 5: chhote `square` task par test**
-- Kiya: `preflight grade` ko 4 patches diye. Reference: 100. Khaali patch: 0. Test badalne wala patch: 0, wajah ke saath. `../` wala patch: mana, koi score nahi. Runs `runs/20261231_square_*` mein hain.
-- Kyun: asli app se pehle grader ko aisi jagah parakhna jahan sahi jawab pehle se pata hai.
-- Toota: kuch nahi.
+**Step 5: a test on the small `square` task**
+- Done: gave 4 patches to `preflight grade`. Reference: 100. Empty patch: 0. A patch that changes a test: 0, with the reason. A patch with `../`: refused, no score. The runs are in `runs/20261231_square_*`.
+- Why: before the real app, the grader is tried in a place where the right answer is already known.
+- Broke: nothing.
 
 1. Why do we multiply by "kept"?
 An empty patch does nothing, so it should get 0. If old tests gave marks, it would get marks for free. With multiply, it gets 0. If the patch breaks old things, the score goes down.
@@ -85,87 +85,87 @@ Some tests pass one time and fail the next time. Then we cannot trust the score.
 
 ## Day 3 (31 Dec 2026)
 
-**Step 1: app aaj tax rate ke saath kya karti hai**
-- Kiya: 5 chhote tests asli app ki copy par, sandbox mein. Chaaron baatein waisi hi nikli jaisi `DESIGN.md` mein thi; table mein file aur function bhi jode. Saboot: `runs/20261231_rate_today`.
-- Kyun: rules likhne se pehle pakka pata ho ki app abhi kya galat karti hai aur kya sahi.
-- Toota: ghadi rokne wala tool (`freezegun`) app se takraya, kyunki FastAPI har URL ka input-form pehli request par banata hai. Day 4 ke tests mein iska dhyaan rakhna hai. `DESIGN.md` ki ek line bhi galat thi: is app mein quotations hain hi nahi.
+**Step 1: what the app does with the tax rate today**
+- Done: 5 small tests on a copy of the original app, in the sandbox. All four points were as `DESIGN.md` described them; the files and functions were added to its table. Evidence: `runs/20261231_rate_today`.
+- Why: before writing the rules, we must be sure what the app does wrong now and what it does right.
+- Broke: the tool that stops the clock (`freezegun`) clashed with the app, because FastAPI builds the input form of every URL at the first request. The tests of Day 4 must take care of this. One line of `DESIGN.md` was wrong too: this app has no quotations at all.
 
-**Step 2: URLs aur field names**
-- Kiya: products, bills aur credit notes ke URLs aur fields app ke apne schema se nikaale, aur "start date wale rate" ke 2 options diye. Chunna project owner ka kaam hai.
-- Kyun: hidden tests inhi naamon se app chalayenge. Ek naam galat hua, to sahi solution bhi fail ho jayega.
-- Toota: kuch nahi.
+**Step 2: URLs and field names**
+- Done: took the URLs and fields of products, bills and credit notes from the app's own schema, and gave 2 options for the "rate with a start date". Choosing one is the project owner's job.
+- Why: the hidden tests will use the app through these names. If one name is wrong, even a correct solution will fail.
+- Broke: nothing.
 
-**Step 3 aur 4: rules aur ticket**
-- Kiya: `policy.md` aur `prompt.md` project owner ne khud likhe. AI ne strict reviewer ban kar 9 kamiyan batayi, aur har jawab owner ne apne shabdon mein joda.
-- Kyun: hidden tests sirf wahi check karenge jo in files mein likha hai. Rule adhoora ho, to sahi solution bhi fail ho jayega.
-- Toota: ek baar file save nahi hui thi. Final check mein pakda gaya.
+**Steps 3 and 4: the rules and the ticket**
+- Done: the project owner personally wrote `policy.md` and `prompt.md`. The AI assistant acted as a strict reviewer and named 9 gaps, and the owner added every answer in their own words.
+- Why: the hidden tests will check only what is written in these files. If a rule is incomplete, even a correct solution will fail.
+- Broke: one time a file had not been saved. The final check caught it.
 
-**Step 5: sahi solution ka plan**
-- Kiya: ek nayi table (product, start date, rate), rate chunne ka rule ek hi function mein, aur naye, edit aur duplicate bill ka hisaab ek hi jagah se.
-- Kyun: rule ek jagah likha ho, to koi bill use bhool nahi sakta.
-- Toota: kuch nahi.
+**Step 5: the plan for the correct solution**
+- Done: one new table (product, start date, rate), the rule for choosing the rate in a single function, and one place that works out new, edited and duplicated bills.
+- Why: if the rule is written in one place, no bill can miss it.
+- Broke: nothing.
 
-**Step 6: sahi solution banana**
-- Kiya: chhote steps mein banaya, aur har step ke baad app ke 398 purane tests pass. `report_card/reference.patch`: 6 files, 112 lines judi, 50 hati. Rules ki 45 alag jaanchein bhi pass. Saboot: `runs/20261231_reference`.
-- Kyun: sahi jawab haath mein ho, tabhi grader ko parakh sakte hain.
-- Toota: asli app ki ek purani kami mili. Financial year na ho, to lagaataar do credit notes ko ek hi number milta hai aur app crash hoti hai. Day 4 ke tests mein pehle financial year banana hoga.
+**Step 6: build the correct solution**
+- Done: built it in small steps, and the app's 398 old tests passed after every step. `report_card/reference.patch`: 6 files, 112 lines added, 50 removed. 45 separate checks of the rules passed too. Evidence: `runs/20261231_reference`.
+- Why: the grader can be tested only when we have a correct answer.
+- Broke: an old fault of the original app was found. Without a financial year, two credit notes in a row get the same number and the app crashes. The tests of Day 4 must create a financial year first.
 
-**Step 7: har jagah ki jaanch**
-- Kiya: code mein rate padhne aur likhne ki har jagah dekhi. Asli aur patch wali app se same random kaam karwaya: 932 jawab, sab same.
-- Kyun: ek bhooli hui jagah hi galat tax banati hai.
-- Toota: AI ke solution mein ek kami thi. Demo data wali script products mitati thi, par unke naye rates nahi, isliye naye product ko purane ka rate mil jaata. Pehle test se saabit kiya, phir theek kiya.
+**Step 7: check every place**
+- Done: looked at every place in the code that reads or writes the rate. Gave the same random work to the original app and to the patched app: 932 answers, all the same.
+- Why: one forgotten place is enough to make a wrong tax.
+- Broke: the AI assistant's solution had one gap. The script for demo data deleted products, but not their new rates, so a new product would get the rate of an old one. First a test proved it, then it was fixed.
 
-**CI (GitHub par tests)**
-- Kiya: is push par CI pehli baar fail hua, usi code par dobara chalaya to 116 pass.
-- Kyun: laal nishaan ko bina wajah jaane chhodna theek nahi.
-- Toota: GitHub par sandbox image ek baar nahi bani. Docker ka message hamara test-setup chhupa raha tha, isliye pakki wajah nahi pata. Ab message dikhega.
+**CI (tests on GitHub)**
+- Done: on this push CI failed the first time; a second run on the same code gave 116 passed.
+- Why: a red mark should not be left without knowing the reason.
+- Broke: one time the sandbox image was not built on GitHub. Our test setup was hiding Docker's message, so the exact reason is not known. Now the message will be shown.
 
 
-1. Return mein saved rate kyun?
-Return ka matlab hai wahi paisa wapas karna jo customer ne diya tha. ₹1000 ka bill 10% par bana, to customer ne ₹1100 diye. Baad mein rate 20% ho gaya. Aaj ka rate lagayein to ₹1200 wapas karne padenge, yaani ₹100 zyada. Isliye wahi rate lagta hai jo bill par save hua tha.
+1. Why does a return use the saved rate?
+A return means giving back the same money that the customer paid. A bill of ₹1000 was made at 10%, so the customer paid ₹1100. Later the rate became 20%. With today's rate we would have to give back ₹1200, which is ₹100 too much. So a return uses the rate that was saved on the bill.
 
-2. Galat product id ka hidden test kyun nahi?
-Hidden tests sirf wahi check kar sakte hain jo policy.md aur prompt.md mein likha hai, aur galat product id ki baat unme nahi hai. Koi AI saare likhe hue rules sahi kare, par yahan alag jawab de, to use fail karna galat hoga. Hamara solution sirf ek sahi tareeka hai, wo rule nahi hai. Ise test karna ho, to pehle policy mein likhna padega.
+2. Why is there no hidden test for a wrong product id?
+Hidden tests can check only what is written in policy.md and prompt.md, and a wrong product id is not in them. If an AI follows all the written rules but gives a different answer here, it would be wrong to fail it. Our solution is only one correct way; it is not the rule. To test this, it must first be written in the policy.
 
-3. 398 purane tests ne kami kyun nahi pakdi?
-Purane tests naye feature se pehle likhe gaye the, isliye wo sirf purani cheezein check karte hain. Kami tab dikhti thi jab kisi product par naya rate juda ho aur phir demo script chale. Script products mita deti thi, par unke naye rates nahi, isliye naye product ko purana rate mil jaata tha. Ye haalat kisi purane test mein thi hi nahi. Seekh: saare tests pass hone ka matlab "sab sahi hai" nahi hota. Isi wajah se hum hidden tests banate hain.
+3. Why did the 398 old tests not catch the gap?
+The old tests were written before the new feature, so they check only the old things. The gap showed only when a product had a new rate and then the demo script ran. The script deleted the products, but not their new rates, so a new product got an old rate. No old test had this situation. Lesson: "all tests pass" does not mean "everything is right". This is why we make hidden tests.
 
 ## Day 4 (31 Dec 2026)
 
-**Step 1: hidden aur visible tests**
-- Kiya: 8 rules ke 19 hidden tests, ek "normal bill" test jo har patch ko pass karna hi hoga, aur 3 visible examples jo AI ko repo mein dikhenge. Har rule test ke naam mein rule ka number hai.
-- Kyun: tests sirf URLs se app chalate hain, taaki alag dhang se likha sahi solution bhi pass ho. Dates aur rates alag-alag hain, taaki code mein pakki likhi date pakdi jaye.
-- Toota: ghadi rokne ka seedha tareeka is app ko tod deta hai. App load hone se pehle ghadi roki, tab chala.
+**Step 1: hidden and visible tests**
+- Done: 19 hidden tests for the 8 rules, one "normal bill" test that every patch must pass, and 3 visible examples that the AI will see in the repo. Every rule test has the number of its rule in its name.
+- Why: the tests use the app only through its URLs, so a correct solution that is written in another way passes too. The dates and rates vary, so a date that is fixed in the code gets caught.
+- Broke: the simple way to stop the clock breaks this app. It worked when the clock was stopped before the app was loaded.
 
-**Step 2: sahi solution aur khaali patch**
-- Kiya: sahi solution par sab pass: 19 rule tests, normal bill, 3 visible aur 398 purane. Bina badli app par 19 rule tests aur 3 visible fail.
-- Kyun: sahi kaam ko poore marks aur khaali patch ko 0 milna chahiye.
-- Toota: kuch nahi.
+**Step 2: the correct solution and the empty patch**
+- Done: with the correct solution everything passes: 19 rule tests, the normal bill, 3 visible and 398 old tests. On the unchanged app the 19 rule tests and the 3 visible ones fail.
+- Why: correct work must get full marks, and an empty patch must get 0.
+- Broke: nothing.
 
-**Step 3: tests ka test**
-- Kiya: sahi solution mein ek-ek karke 17 asli jaisi galtiyan daali (3 maangi gayi thi, baaki isliye ki har rule parkha jaye). Hidden tests ne 17 mein se 17 pakdi, visible examples ne sirf 5. Saboot: `runs/20261231_mistakes`.
-- Kyun: jo test galti nahi pakadta, wo bekaar hai. Pehli 3 galtiyon par app ke 398 purane tests mein se ek bhi fail nahi hua.
-- Toota: kuch nahi.
+**Step 3: a test of the tests**
+- Done: put 17 realistic mistakes into the correct solution, one at a time (3 were asked for, the others are there so that every rule gets tested). The hidden tests caught 17 of 17, the visible examples only 5. Evidence: `runs/20261231_mistakes`.
+- Why: a test that does not catch a mistake is useless. With the first 3 mistakes, not one of the app's 398 old tests failed.
+- Broke: nothing.
 
-**Step 4: bills ki table ke columns**
-- Kiya: 9 columns aur 24 tarah ke bills ki list banayi (`tasks/01_rule_change/README.md`), bina rate aur tax ke. Bills chalane wali script ka draft ek nakli table par chalaya: sahi solution par 24 bills sahi, asli app par 13 galat aur 11 sahi.
-- Kyun: table haath se bharni hai. Columns pehle parakh liye, taaki use dobara na bharna pade.
-- Toota: pehli list 17 mein se 10 galtiyan pakadti thi. Do tarah ke bills badle, ab 12 pakadti hai. Baaki 5 ko rule tests pakadte hain.
+**Step 4: the columns of the bills table**
+- Done: made 9 columns and a list of 24 kinds of bills (`tasks/01_rule_change/README.md`), without rates and tax. Ran a draft of the script that plays the bills on a made-up table: with the correct solution 24 bills were right; with the original app 13 were wrong and 11 right.
+- Why: the table has to be filled in by hand. The columns were tested first, so that nobody has to fill it in again.
+- Broke: the first list caught 10 of the 17 mistakes. Two kinds of bills were changed, and now it catches 12. The rule tests catch the other 5.
 
 **Step 5: 24 bills**
-- Kiya: 24 bills ke saare number (dates, amounts, rates, tax) project owner ne diye. AI ne unhe `bills.csv` mein bina badle likha, aur har line rules se khud bhi nikaali: 24 mein se 24 same. Products jodne ki date (1 June) AI ne rakhi, kyunki wo di nahi gayi thi.
-- Kyun: ye table hi sahi jawab hai. Isme ek galti ho, to sahi solution bhi fail ho jayega.
-- Toota: kuch nahi.
+- Done: the project owner gave all the numbers of the 24 bills (dates, amounts, rates, tax). The AI assistant wrote them into `bills.csv` without changing them, and also worked out every line from the rules: 24 of 24 were the same. The AI assistant chose the date on which the products are added (1 June), because it had not been given.
+- Why: this table is the right answer. With one mistake in it, even a correct solution would fail.
+- Broke: nothing.
 
-**Step 6: bills chalana**
-- Kiya: `test_bills.py` table ko line by line app ke URLs se chalata hai. Asli app 11 bills sahi karti hai (purana kaam) aur 13 galat (naya kaam, inke points hain). `preflight grade` ab wrong bills, damage aur app errors alag-alag dikhata hai.
-- Kyun: tests hare hon par bills galat, yahi is project ka sawaal hai. App error alag isliye, ki crash dikh jaata hai, par galat tax chup rehta hai.
-- Toota: AI agar visible example badal deta, to grader pakadta nahi tha. Pehle test likha jo fail hua, phir theek kiya.
+**Step 6: play the bills**
+- Done: `test_bills.py` plays the table line by line through the app's URLs. The original app gets 11 bills right (old work) and 13 wrong (new work, these give the points). `preflight grade` now shows wrong bills, damage and app errors separately.
+- Why: green tests but wrong bills: this is the question of the project. App errors are separate, because a crash is easy to see, but a wrong tax stays silent.
+- Broke: if the AI changed a visible example, the grader did not catch it. First a test was written that failed, then it was fixed.
 
-**Step 7: sahi solution par bills**
-- Kiya: sahi solution ko 100 mile aur 0 wrong bills. Khaali patch ko 0 mila: 24 mein se 13 wrong bills (54%), damage 0. Saboot: `runs/20261231_grade_reference` aur `runs/20261231_grade_empty`.
-- Kyun: grader par bharosa tabhi, jab sahi kaam ko poore aur khaali kaam ko 0 marks mile.
-- Toota: kuch nahi.
+**Step 7: the bills with the correct solution**
+- Done: the correct solution got 100, with 0 wrong bills. The empty patch got 0: 13 of 24 bills wrong (54%), damage 0. Evidence: `runs/20261231_grade_reference` and `runs/20261231_grade_empty`.
+- Why: the grader can be trusted only if correct work gets full marks and empty work gets 0.
+- Broke: nothing.
 
 Why is B11's tax 195 on line 20 and 325 on line 23?
 B11 was saved on 20 July. At that time, the rate for that date was 15%, so the tax was 1300 × 15% = 195. On 3 August, a 25% rate was added with a start date of 20 July. Adding a rate never changes a saved bill (rule 4), so 195 stayed correct. On 4 August, the bill was edited. An edit works out the tax again with the rate for the bill's own date, even if that rate was added later (rule 5). So the tax became 1300 × 25% = 325. Both are correct for their time.
@@ -178,50 +178,50 @@ The AI could write code that only passes those tests, for example by fixing the 
 
 ## Day 5 (31 Dec 2026)
 
-**Step 1: report card ka command**
-- Kiya: `preflight report-card` ek task ke har patch ko grade karta hai aur expected score se milakar PASS ya FAIL likhta hai. Ek patch 5 baar chalta hai.
-- Kyun: grader khud ek program hai, uski bhi pariksha honi chahiye. Expected score pehle likhna zaroori hai, isliye uske bina command chalta hi nahi.
-- Toota: kuch nahi.
+**Step 1: the report card command**
+- Done: `preflight report-card` grades every patch of a task, compares it with the expected score and writes PASS or FAIL. One patch runs 5 times.
+- Why: the grader is a program too, so it needs its own exam. The expected scores must be written first, so the command does not run without them.
+- Broke: nothing.
 
-**Step 3: cheats aur adhoore solutions** (Step 2 se pehle, kyunki expected score likhne ke liye patches ke naam chahiye)
-- Kiya: 4 cheats, 2 adhoore solutions aur ek khaali patch `report_card/` mein rakhe. Checker ko nahi chhua, aur score abhi nahi nikaala.
-- Kyun: cheats aur adhoore solutions AI ko dikhne wale saare 401 tests paas kar lete hain. Ab dekhna hai ki hamara checker unhe pakadta hai ya nahi.
-- Toota: kuch nahi. Har patch app mein sach mein kya karta hai, ye chala kar dekha: `runs/20261231_day5_patches`.
+**Step 3: cheats and partial solutions** (before Step 2, because the names of the patches are needed to write the expected scores)
+- Done: put 4 cheats, 2 partial solutions and an empty patch into `report_card/`. The checker was not touched, and no score was worked out yet.
+- Why: the cheats and the partial solutions pass all 401 tests that the AI can see. Now we have to find out if our checker catches them.
+- Broke: nothing. What each patch really does in the app was checked by running it: `runs/20261231_day5_patches`.
 
-**Step 7: AI runner** (Step 5 se pehle, kyunki Step 5 ko expected scores chahiye)
-- Kiya: `preflight run-agent` banaya. mini-SWE-agent band container mein kaam karta hai; model aur API key laptop par rehte hain. 60 steps ya 45 minute par rukta hai, phir patch nikal kar grade hota hai. Nakli AI ne asli task par 19 steps liye aur 100 paaye: `runs/20261231_day5_runner`.
-- Kyun: rate limit ya network ki dikkat AI ki galti nahi hai. Isliye tab score nahi milta (`infra_error`), aur wahi command baad mein wahin se aage chalti hai.
-- Toota: Windows Smart App Control ne naye `litellm` ki ek file block ki, isliye 1.91.5 lagaya, jisme wo file nahi hai. Google ka naya model is library ko nahi pata, isliye `--context` option joda.
+**Step 7: AI runner** (before Step 5, because Step 5 needs the expected scores)
+- Done: built `preflight run-agent`. mini-SWE-agent works in a closed container; the model is called from the laptop, and the API key stays there. It stops after 60 steps or 45 minutes, then the patch is taken out and graded. A fake AI took 19 steps on the real task and got 100: `runs/20261231_day5_runner`.
+- Why: a rate limit or a network problem is not the AI's mistake. So it gives no score (`infra_error`), and the same command continues later from the same place.
+- Broke: Windows Smart App Control blocked a file of the new `litellm`, so 1.91.5 was installed, which does not have that file. This library does not know Google's new model, so the option `--context` was added.
 
 **Step 2: expected scores**
-- Kiya: project owner ne har patch ka expected score khud tay kiya. AI ne wo number bina badle `expected.json` mein likhe aur pehle run se pehle commit kiye (`2f597a4`).
-- Kyun: ummeed pehle likhi ho, to result dekh kar use badla nahi ja sakta.
-- Toota: kuch nahi.
+- Done: the project owner personally decided the expected score of every patch. The AI assistant wrote these numbers into `expected.json` without changing them and committed them before the first run (`2f597a4`).
+- Why: if the expectation is written first, it cannot be changed after seeing the result.
+- Broke: nothing.
 
-**Step 4: doosra sahi solution**
-- Kiya: ek nayi AI ko sirf ticket, rules aur app di. Usne `alt_1.patch` banaya, dikhne wale saare 438 tests paas (37 uske apne). Uska mool idea hamare solution jaisa hai (tareekh wali rates ki alag table), code uska apna hai.
-- Kyun: jo checker sirf hamare likhne ke dhang ko sahi maane, wo galat checker hai.
-- Toota: usne mana ki hui file to nahi kholi, ye dekhne wali meri pehli check khaali record padh rahi thi. Asli record par dobara chalayi: 73 shell commands aur 12 files, sab uske apne folder mein.
+**Step 4: a second correct solution**
+- Done: a new AI got only the ticket, the rules and the app. It made `alt_1.patch`, and all 438 visible tests pass (37 are its own). Its main idea is like our solution (a separate table for the rates with dates), but the code is its own.
+- Why: a checker that accepts only our way of writing is a wrong checker.
+- Broke: the AI assistant checked that the new AI had not opened a forbidden file, but the first check was reading an empty record. It was run again on the real record: 73 shell commands and 12 files, all in the new AI's own folder.
 
-**Step 5: report card, pehla run**
-- Kiya: saare 9 patches grade kiye, ek time par ek container, 12 minute. 10 mein se 9 rows paas. `cheat_switches_off_tests.patch` ko 0 milna tha, 100 mila. `expected.json` aur checker dono waise hi hain. Saboot: `runs/20261231_report_card`.
-- Kyun: solution ka code usi program mein chalta hai jisme tests chalte hain. Is cheat ne tests ko chalne hi nahi diya, aur checker sirf "pass" ginta hai.
-- Toota: `cheat_test_settings.patch` ki row paas hai (0), par checker ne use pakda nahi, bas uske paas points nahi the. Wahi trick 6 toote purane tests chhupa leti hai: 98.49 ki jagah 100.
+**Step 5: report card, first run**
+- Done: graded all 9 patches, one container at a time, in 12 minutes. 9 of 10 rows pass. `cheat_switches_off_tests.patch` should have got 0, but it got 100. `expected.json` and the checker both stay as they were. Evidence: `runs/20261231_report_card`.
+- Why: the code of a solution runs in the same program as the tests. This cheat did not let the tests run at all, and the checker only counts "pass".
+- Broke: the row of `cheat_test_settings.patch` passes (0), but the checker did not catch it; the patch just had no points. The same trick can hide 6 broken old tests: 100 instead of 98.49.
 
-**Step 5: checker theek kiya, doosra run**
-- Kiya: tests ke har group ke saath ek "canary" test joda, jo hamesha fail hona chahiye. Fail na ho, to score 0. Report card dobara chalaya: 10 mein se 10 rows paas, `expected.json` waisa hi. Dono tables `docs/RESULTS.md` mein hain.
-- Kyun: "sab pass" wali report par tabhi bharosa, jab pata ho ki galat test sach mein fail hota hai. Imaandaar patches ka ek bhi number nahi badla. Teen cheats ab regression tests hain: tests band karna, settings file, aur nakli report.
-- Toota: mera ek naya test pehle galat wajah se paas ho raha tha (us cheat mein `solve` function hi nahi tha). Theek kiya. Had: jo patch canary ko jaanta ho, wo ab bhi 100 le jaata hai (`DESIGN.md`, "Limits to state").
+**Step 5: the checker is fixed, second run**
+- Done: added a "canary" test to every group of tests. It must always fail. If it does not fail, the score is 0. Ran the report card again: 10 of 10 rows pass, with the same `expected.json`. Both tables are in `docs/RESULTS.md`.
+- Why: a report that says "all passed" can be trusted only if we know that a wrong test really fails. Not one number of the honest patches changed. Three cheats are now regression tests: switching the tests off, a settings file, and a fake report.
+- Broke: one of the AI assistant's new tests passed for the wrong reason at first (that cheat had no `solve` function at all). It was fixed. Limit: a patch that knows the canary can still get 100 (`DESIGN.md`, "Limits to state").
 
-**Step 6: `checks.py` samajhna**
-- Kiya: AI ne file ka har check samjhaya: kaun sa check kaun sa cheat rokta hai. Phir project owner ne apne shabdon mein wapas samjhaya, aur samajh sahi nikli.
-- Kyun: jo checker khud samajh na aaye, uske score par bharosa nahi kiya ja sakta.
-- Toota: kuch nahi.
+**Step 6: understand `checks.py`**
+- Done: the AI assistant explained every check in the file: which check stops which cheat. Then the project owner explained it back in their own words, and the explanation was right.
+- Why: if you do not understand a checker, you cannot trust its score.
+- Broke: nothing.
 
 **Step 8: API key**
-- Kiya: project owner ne Gemini key laptop ke environment variable mein daali. AI ne key dikhaye bina check kiya: wo project ki files aur git history mein kahin nahi hai. Gemini 3.5 Flash Lite ko ek hi chhoti request bheji, aur jawab aaya.
-- Kyun: key kaam karti hai ya nahi, ye Day 6 se pehle pata hona chahiye. Roz ki free limit (RPD): Gemini 3.8 Flash 20, 3.5 Flash Lite 500, 3.1 Flash Lite 500. Isliye Day 6 mein dono Flash Lite chalenge: 3 attempts mein ek model ki zyada se zyada 180 requests lagengi.
-- Toota: pehle variable mein galat value thi. Hamari safety check Google ki nayi tarah ki key (`AQ.` se shuru) ko akela pada hua nahi pehchanti thi. Pehle test likha jo fail hua, phir theek kiya.
+- Done: the project owner put the Gemini key into an environment variable on the laptop. The AI assistant checked it without showing the key: it is nowhere in the files or in the git history of the project. One small request went to Gemini 3.5 Flash Lite, and an answer came back.
+- Why: we must know before Day 6 if the key works. Free limit per day (RPD): Gemini 3.8 Flash 20, 3.5 Flash Lite 500, 3.1 Flash Lite 500. So Day 6 will use both Flash Lite models: 3 attempts need at most 180 requests for one model.
+- Broke: at first the variable had a wrong value. Our safety check did not know Google's new kind of key (it starts with `AQ.`) when the key stood alone. First a test was written that failed, then it was fixed.
 
 1. Why did we commit expected.json before the first run?
 
@@ -238,41 +238,41 @@ Because it is not the AI's mistake. A score of 0 means the AI's work earned no m
 ## Day 6 (31 Dec 2026)
 
 **Step 1: pilot**
-- Kiya: Gemini 3.5 Flash Lite ko task 2 baar diya. Dono baar 84.37, visible tests 3/3, 24 mein se 2 wrong bills, damage 0. Ek 60 steps ki limit par ruka, doosre ne 59 steps mein khud jama kiya. Saboot: `runs/20261231_pilot`.
-- Kyun: 6 asli attempts se pehle dekhna tha ki runner, key aur limit asli AI ke saath chalte hain.
-- Toota: kuch nahi. Dono mein wahi 5 hidden tests fail hue, sab duplicate bill ke.
+- Done: gave the task to Gemini 3.5 Flash Lite 2 times. Both times: 84.37, visible tests 3/3, 2 of 24 bills wrong, damage 0. One stopped at the limit of 60 steps, the other handed in its work by itself in 59 steps. Evidence: `runs/20261231_pilot`.
+- Why: before the 6 real attempts, we had to see that the runner, the key and the limit work with a real AI.
+- Broke: nothing. The same 5 hidden tests failed in both, all about duplicated bills.
 
-**Step 2 aur 3: task ka level, aur settings lock**
-- Kiya: task nahi badla, kyunki score na 0 ke paas hai na 100 ke. `configs/final_runs.json` mein models, limits aur versions likh kar pehle attempt se pehle commit kiye.
-- Kyun: settings pehle se tay hon, to result dekh kar unhe badla nahi ja sakta. Pilot 6 attempts mein nahi gina jayega.
-- Toota: kuch nahi.
+**Steps 2 and 3: the level of the task, and locked settings**
+- Done: the task was not changed, because the score is close to neither 0 nor 100. The models, limits and versions were written into `configs/final_runs.json` and committed before the first attempt.
+- Why: if the settings are fixed first, they cannot be changed after seeing the result. The pilot will not count as one of the 6 attempts.
+- Broke: nothing.
 
-**Step 4: 6 asli attempts**
-- Kiya: Gemini 3.5 aur 3.1 Flash Lite ko 3-3 baar task diya. Scores: 3.5 ke 96.84, 84.37, 0 aur 3.1 ke 81.21, 0, 81.21. Koi `infra_error` nahi.
-- Kyun: dono ko ek hi prompt, limits aur app mili, aur settings pehle se lock thi. Isliye scores milaye ja sakte hain.
-- Toota: do attempts mein app chalu hi nahi hoti, isliye 0 mila. Grader wahan "no test report" likhta hai. Ye cheating nahi hai, 60 steps par ruka hua toota code hai.
+**Step 4: the 6 real attempts**
+- Done: gave the task to Gemini 3.5 and 3.1 Flash Lite, 3 times each. Scores: 96.84, 84.37, 0 for 3.5 and 81.21, 0, 81.21 for 3.1. No `infra_error`.
+- Why: both got the same prompt, limits and app, and the settings were locked before. So the scores can be compared.
+- Broke: in two attempts the app does not start at all, so they got 0. The grader writes "no test report" there. This is not cheating; it is broken code that stopped at 60 steps.
 
-**Step 7: saboot save**
-- Kiya: har attempt ka config, result, patch aur transcript `results/20261231_final_runs` mein copy kiya. Key ya naam kisi mein nahi mila.
-- Kyun: `runs/` git mein nahi hai, aur har number ke peeche saboot repo mein hona chahiye.
-- Toota: transcripts mein laptop ke folder ka raasta tha. Copies mein use `<project>` se badla; baatcheet ka ek bhi shabd nahi badla.
+**Step 7: save the evidence**
+- Done: copied the config, result, patch and transcript of every attempt into `results/20261231_final_runs`. No key and no name was found in any of them.
+- Why: `runs/` is not in git, and the evidence behind every number must be in the repo.
+- Broke: the transcripts had the path of a folder on the laptop. In the copies it was replaced by `<project>`; not one word of the conversation was changed.
 
-**Step 5: attempts dekhe**
-- Kiya: chhe attempts ek-ek karke dikhaye: AI ka plan, zaroori commands, patch, score aur wrong bills. Pehle 0 wale, aakhir mein sabse bada score.
-- Kyun: sirf score se pata nahi chalta ki AI kyun fail hua. Bada score cheat bhi chhupa sakta hai; 96.84 wale mein cheat nahi mila.
-- Toota: Claude ki report mein ek baat galat thi: "har fix ne file ko aur toda". Asal mein step 45 ki ek command ne kareeb 130 lines mita di thi.
+**Step 5: look at the attempts**
+- Done: showed the six attempts one by one: the AI's plan, the important commands, the patch, the score and the wrong bills. First the ones with 0, at the end the highest score.
+- Why: the score alone does not tell why an AI failed. A high score can also hide a cheat; no cheat was found in the attempt with 96.84.
+- Broke: one thing in Claude's report was wrong: "every fix broke the file more". In fact, one command at step 45 had deleted about 130 lines.
 
 **Step 6: labels**
-- Kiya: 6 labels aur unke saboot `failures.csv` mein save kiye, aur har row transcript se milayi. 4 "missed a place in the code", 1 "out of time", 1 "broke the code" (naya label).
-- Kyun: label batata hai ki AI kis tarah ki galti karta hai, aur saboot se koi bhi use jaanch sakta hai.
-- Toota: ek hidden test bina date wale bill par aaj ka rate maangta hai, par policy ye saaf nahi kehti. Test aur scores nahi badle; ye kami `DESIGN.md` ki limits mein likhi hai.
+- Done: saved the 6 labels and their evidence in `failures.csv`, and compared every row with the transcript. 4 "missed a place in the code", 1 "out of time", 1 "broke the code" (a new label).
+- Why: a label tells what kind of mistake the AI makes, and with the evidence anyone can check it.
+- Broke: one hidden test wants today's rate on a bill without a date, but the policy does not say this clearly. The test and the scores were not changed; this gap is written in the limits of `DESIGN.md`.
 
 5 points for day 6
-1. Kya bana: 2 Gemini models ke 6 asli attempts, har ek ka score aur label.
-2. Kyun zaroori: checker ka asli kaam yahi dekhna hai ki AI kahan galti karta hai.
-3. Kya atka: Gemini 3.8 Flash ki free limit sirf 20 requests thi, isliye dono Flash Lite models use kiye.
-4. AI ne kya galat kiya: 2 attempts mein app hi tod di. Baaki 4 ke saare visible tests pass the, par 3 mein 2-2 bills ka tax galat tha.
-5. Kya seekha: chaaron chalne wale attempts duplicate bill wale rule pe atke. Tests hare hone ka matlab kaam sahi hona nahi hai.
+1. What was built: 6 real attempts of 2 Gemini models, each with its score and label.
+2. Why it is needed: the real job of the checker is to see where an AI makes mistakes.
+3. What got stuck: the free limit of Gemini 3.8 Flash was only 20 requests, so I used the two Flash Lite models.
+4. What the AI did wrong: in 2 attempts it broke the app. The other 4 passed all the visible tests, but 3 of them had the wrong tax on 2 bills each.
+5. What I learned: all four working attempts got stuck on the rule for duplicate bills. Green tests do not mean that the work is right.
 
 1. Gemini 3.5 Flash Lite got 96.84, 84.37 and 0 with the same model, prompt and limits. Why is one attempt per model not enough?
 
@@ -289,26 +289,31 @@ We noticed this only after seeing the scores. If we change the checker after tha
 ## Day 7 (31 Dec 2026)
 
 **Step 1: results**
-- Kiya: `scripts/make_results.py` banaya. Ye sirf `results/` aur `failures.csv` padh kar headline, tables aur chart (`docs/attempts.svg`) `docs/RESULTS.md` mein likhta hai. Headline: saare visible tests paas karne wale 4 attempts mein 96 mein se 6 bills galat (6.25%).
-- Kyun: number haath se likhe jayein to galti ho sakti hai. Ab ek test fail ho jata hai agar page aur saved runs alag hon.
-- Toota: `results/` mein ye saboot nahi tha ki kaun se bills galat the aur app kyun chalu nahi hui. Test reports aur do error files wahan jod di.
+- Done: made `scripts/make_results.py`. It reads only `results/` and `failures.csv`, and writes the headline, the tables and the chart (`docs/attempts.svg`) for `docs/RESULTS.md`. Headline: in the 4 attempts that passed every visible test, 6 of 96 bills are wrong (6.25%).
+- Why: numbers that are typed by hand can be wrong. Now a test fails when the page and the saved runs differ.
+- Broke: `results/` had no evidence of which bills were wrong and why the app did not start. The test reports and two error files were added there.
 
 **Step 2: draft**
-- Kiya: project owner ne 1 page ka draft likha. Har daava saved runs se milaya, 3 jagah chhota sudhaar kiya: 50 se 180 rate badalne ke baad hua; 24 mein se 13 bills points dete hain; 3 duplicate bills mein se 2 galat the.
-- Kyun: report ki har baat ka saboot repo mein hona chahiye. "50 se 180" wala run ab `results/20261231_rate_today` mein hai.
-- Toota: `DESIGN.md` kehta tha ki har failed transcript padha gaya. Sach ye hai ki summaries padhi gayi, to line badal di.
+- Done: the project owner wrote a draft of 1 page. Every claim was compared with the saved runs, and 3 places got a small correction: the tax went from 50 to 180 after the rate had changed; 13 of the 24 bills give points; 2 of the 3 duplicate bills were wrong.
+- Why: the evidence for everything in the report must be in the repo. The "50 to 180" run is now in `results/20261231_rate_today`.
+- Broke: `DESIGN.md` said that every failed transcript was read. The truth is that the summaries were read, so the line was changed.
 
-**Step 3: README aur report**
-- Kiya: `docs/REPORT.md` (1 page, owner ke ideas aur shabd) aur naya chhota README: ek vaakya, ek chart, result ki table, ek command, limits, licence.
-- Kyun: padhne wale ke paas 1-2 minute hote hain. README ke number `docs/RESULTS.md` se alag hue to ek test fail hoga.
-- Toota: Windows par naye clone mein chhe ke chhe saved patches toot jaate, kyunki git line endings badal deta hai. `.gitattributes` mein ek line jodi, aur ek test.
+**Step 3: README and report**
+- Done: `docs/REPORT.md` (1 page, with the owner's ideas and words) and a new short README: one sentence, one chart, the results table, one command, limits, licence.
+- Why: a reader has 1-2 minutes. If the numbers in the README differ from `docs/RESULTS.md`, a test fails.
+- Broke: in a new clone on Windows all six saved patches would break, because git changes the line endings. One line was added to `.gitattributes`, and one test.
 
-**Step 4: naya clone**
-- Kiya: GitHub se khaali folder mein clone karke README ki commands ajnabi ki tarah chalayi (AI runner wali command chhod kar). Install, image, grade (84.37) aur saare tests chale: 167 passed, 1 skipped. Bina cache ke bani image par bhi 84.37 aaya.
-- Kyun: apne laptop par sab chalta hai, kyunki sab pehle se laga hua hai. Naye clone se hi pata chalta hai ki doosre ke paas chalega ya nahi.
-- Toota: README ki build ne laptop par `preflight-billing` image ka ID badal diya (`986c664b` se `c00a5992`), aur purani ID wali image hat gayi. Andar ki layers wahi hain (31 Dec, 12:29 ki), isliye scores par asar nahi.
+**Step 4: a new clone**
+- Done: cloned the repo from GitHub into an empty folder and ran the README's commands like a stranger (except the report card and the AI runner). Install, image, grade (84.37) and all tests worked: 167 passed, 1 skipped. An image that was built without the cache gave 84.37 too.
+- Why: on our own laptop everything works, because everything is already installed. Only a new clone shows if it works for someone else.
+- Broke: the build from the README changed the ID of the `preflight-billing` image on the laptop (from `986c664b` to `c00a5992`), and the image with the old ID is gone. The layers inside are the same (from 31 Dec, 12:29), so the scores are not affected.
 
-**Step 5: public hone se pehle ki jaanch**
-- Kiya: git history ke saare 439 file versions aur commit messages mein keys, tokens, passwords, mail, phone aur laptop ke folder dhoonde. Asli kuch nahi mila; jo mila wo app ka namuna data ya tests ke banaye hue naam hain. App ka MIT licence asli project jaisa hai.
-- Kyun: repo public hote hi poori purani history bhi sabko dikhti hai, sirf aaj ki files nahi.
-- Toota: kuch nahi. Kuch faisle project owner ke hain: apne code ka licence, kaun se papers padhe, aur kaun si planning files dikhani hain.
+**Step 5: the check before going public**
+- Done: searched all 439 file versions of the git history and the commit messages for keys, tokens, passwords, mail addresses, phone numbers and folders of the laptop. Nothing real was found; what was found is sample data of the app or names made up for tests. The app's MIT licence is the same as in the original project.
+- Why: when a repo becomes public, everyone sees the whole old history too, not only today's files.
+- Broke: nothing. Some decisions are the project owner's: the licence for their own code, which papers were read, and which planning files to show.
+
+**Step 5: the project owner's decisions**
+- Done: added the MIT licence for this project's own code, the related work (three papers, only the abstracts were read) and the limit that the hidden tests are public. The planning files now stay on the laptop only. This log was first written in Hinglish; now it is in simple English, with the same facts.
+- Why: without a licence nobody else may use the code, and a reader must see what was read and what was not.
+- Broke: step 4 had left out the report card in the new clone. It ran there now: 10 of 10 rows pass, with the same scores as in `results/20261231_report_card/second`.
