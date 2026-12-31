@@ -1,6 +1,15 @@
 # Task 1: Change the rule, keep the past
 
-Not ready yet: `tests/bills.csv`, the script that plays it and `task.yaml` are still to come (see `PLAN.md`).
+Build the image first (see below). Then this grades a patch in about 75 seconds:
+
+```
+python -m preflight grade --task tasks/01_rule_change --patch tasks/01_rule_change/report_card/reference.patch
+```
+
+| Patch | Score | Wrong bills | Damage |
+|---|---|---|---|
+| The correct solution | 100 | 0 of 24 | 0 of 11 |
+| An empty patch | 0 | 13 of 24 (54%) | 0 of 11 |
 
 | File | What it is |
 |---|---|
@@ -8,7 +17,8 @@ Not ready yet: `tests/bills.csv`, the script that plays it and `task.yaml` are s
 | `policy.md` | The rules, written by the project owner |
 | `repo/` | The app that the AI changes |
 | `repo/backend/tests/api/test_product_gst_rates.py` | 3 visible examples. The AI sees them and can run them |
-| `tests/` | Hidden tests. The AI never sees them |
+| `tests/` | Hidden tests and the table of bills. The AI never sees them |
+| `task.yaml` | Settings for the grader: which tests, how many, how many points, which files a patch may change |
 | `report_card/reference.patch` | A correct solution. The AI never sees it |
 
 ## The app
@@ -38,23 +48,27 @@ them: 398 passed, none skipped, the same in 3 runs. Two more runs with the clock
 |---|---|---|---|
 | Visible examples | 3 | yes | Did the attempt end with green tests? They earn no points |
 | `tests/test_rules.py` | 19 | no | Points. The number in each name is the rule in `policy.md` |
+| `tests/test_bills.py` with `tests/bills.csv` | 24 | no | 13 bills give points, 11 are old behaviour (see below) |
 | `tests/test_must_pass.py` | 1 | no | A normal bill still works. If not, the score is 0 |
 | The app's own tests | 398 | yes | Old behaviour. Breaking it lowers the score |
 
-- On the correct solution every test passes. On the unchanged app all 19 rule tests and the 3 examples fail.
+- On the correct solution every test passes. On the unchanged app all 19 rule tests, the 3 examples and 13 bills fail.
 - We put 17 realistic mistakes into the correct solution, one at a time. The hidden tests catch all 17, the visible
   examples only 5. Three of them (the start day, an edit, a duplicate) also ran against the app's own 398 tests, and not one
   of those failed.
 - The hidden tests use only the app's URLs, so a correct solution with another design passes too.
 
 ## The bills table
-The project owner fills `tests/bills.csv` by hand. A script will play it line by line through the app's URLs, with the clock on
-the day of each line, and compare every saved bill with the table. The first two lines are always these:
+`tests/bills.csv` has 24 bills over three months. The project owner checked every rate and tax against the rules.
+`tests/test_bills.py` plays the table line by line through the app's URLs, with the clock on the day of each line, and compares
+every saved bill with it.
 
-```
-# PREFLIGHT-HIDDEN-TEST
-happens_on,what,bill,from_bill,product,date,amount,rate,tax
-```
+- **Wrong bill:** saved, but its date, amount, rate or tax differs from the table.
+- **Damage:** a bill that was right before the patch and is wrong now. The original app gets 11 bills right (`RIGHT_BEFORE` in
+  `test_bills.py`) and 13 wrong. The 13 are new work and give points.
+- **App error:** the app refused the bill or crashed, so no bill was saved. It costs points too, but it is counted separately.
+- A bill is read at its last moment: just before its next edit, or at the end. So a new rate that quietly changes a saved bill
+  is found.
 
 | Column | What goes in |
 |---|---|
@@ -63,12 +77,11 @@ happens_on,what,bill,from_bill,product,date,amount,rate,tax
 | `bill` | A short name, such as B1. An edit uses the name of the bill that changes |
 | `from_bill` | Only for a duplicate or a return: the bill it is made from |
 | `product` | Only for a product, a rate, a sale or a purchase |
-| `date` | The date on the bill; for an edit, the date after it. For a `new rate`, its start date. Empty for a return |
+| `date` | The date on the bill; for an edit, the date after it. For a `new rate`, its start date. For a return it is not compared: no rule mentions it |
 | `amount` | The amount without tax |
-| `rate`, `tax` | The right rate and tax, worked out by hand. A product or rate line has only its rate |
+| `rate`, `tax` | The right rate and tax. A product or rate line has only its rate |
 
-The 24 lines to work out, in this order: 19 bills and 5 edits. P is a product whose rate changes, Q is one whose rate never
-changes.
+The 24 bills in this order: 19 new ones and 5 edits. P is a product whose rate changes, Q is one whose rate never changes.
 
 | Bill | What happens | Rule |
 |---|---|---|

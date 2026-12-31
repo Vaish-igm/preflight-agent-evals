@@ -11,8 +11,8 @@ write such changes every day. Their tests can pass while old records are silentl
 | Core modules, CLI, local runner, 4 verifier styles, 6 exploits, 3 small tasks, 59 tests | Built, tested |
 | Docker sandbox, safety check | Built, tested |
 | 0–100 scoring, `preflight grade`, billing app running offline | Built, tested |
-| Task 1: rules, ticket, a correct solution, hidden rule tests | Built, tested |
-| Task 1: 24 bills; agent runs; report | Planned (`PLAN.md`) |
+| Task 1: rules, ticket, a correct solution, hidden tests, 24 bills | Built, tested |
+| Task 1: report card, agent runs, report | Planned (`PLAN.md`) |
 | Task 2 | Later (`later/task-2.md`) |
 
 Nothing in the "Planned" row may be described as done in a resume, README or interview.
@@ -76,11 +76,13 @@ knowledge of tax law. Hidden tests check only what these two files say.
 **Tests.** The AI sees 3 examples in the repo. They earn no points; they only show whether an attempt ended with green tests.
 19 hidden tests check the 8 rules. `must_pass`: a normal bill, without added rates, works as before.
 
-**Bills table.** `bills.csv` has about 24 bills over 3 months, with the right rate and tax worked out **by hand**. The
+**Bills table.** `bills.csv` has 24 bills over three months. I checked every rate and tax against the rules. The
 grader plays them in order through the app with a frozen clock: bills before the change, the change, returns,
 small edits, duplicates, and a second change with another date and rate.
 - Bills the original app gets wrong need the new feature: they give points.
 - Bills the original app gets right are old behaviour: breaking them lowers the score.
+- The original app gets 13 of the 24 wrong and 11 right.
+- If the app refuses a bill or crashes, no bill is saved. That is an app error, counted separately.
 
 **Headline number:** wrong bills in attempts that passed every visible test. The user would see green tests and wrong
 tax. Beside it, **damage**: bills that were right before the patch and are wrong now.

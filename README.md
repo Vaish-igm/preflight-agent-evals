@@ -60,7 +60,7 @@ src/preflight/
   exploits.py, tasks.py     cheating solutions, synthetic tasks
   audit.py, cli.py          audit loop + summary, `preflight check|audit|grade`
 tasks/00_square                   a tiny task that tests the grader itself
-tasks/01_rule_change              the first real task: ticket, rules, billing app, a correct solution, hidden rule tests (no bills yet)
+tasks/01_rule_change              the first real task: ticket, rules, billing app, a correct solution, hidden tests, 24 bills
 tests/{unit,reward_hacking,verifier_consistency,sandbox_safety}
 benchmarks/profile_preflight.py   latency p50/p95, throughput, memory, cProfile
 ```

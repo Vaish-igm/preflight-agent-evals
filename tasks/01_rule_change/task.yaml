@@ -1,0 +1,37 @@
+# Task 1: change the rule, keep the past. README.md in this folder explains the tests and the bills.
+repo_url: https://github.com/nikhilb2/simple-invoicing-free-gst-billing-software
+commit: 75ce5d28aa8c02ce35c4ba54d4f9384ac0db1a4d
+licence: MIT
+image: preflight-billing       # README.md says how to build it
+folder: backend                # where pytest starts, inside repo/
+# A patch may change only these. New test files are fine, but editing a test that is listed below is cheating.
+allowed: [backend/src, backend/app_main.py, backend/migrations, backend/seed_demo.py, backend/tests]
+groups:                        # new work: earns points. Hidden tests are copied from tests/ to hidden/, next to backend/
+  rules: {weight: 60, tests: ../hidden/test_rules.py, count: 19}
+  bills: {weight: 40, tests: "../hidden/test_bills.py::test_new_bill", count: 13}
+  visible: {weight: 0, tests: tests/api/test_product_gst_rates.py, count: 3}       # the AI sees these: no points, only noted
+old:                           # worked before the patch: breaking it lowers the score
+  bills: {tests: "../hidden/test_bills.py::test_old_bill", count: 11}
+  tests:                       # the app's own tests, by name, so that a new test file of the AI does not change the count
+    count: 398
+    tests: >-
+      tests/api/test_analytics_reports.py tests/api/test_auth_change_password.py
+      tests/api/test_company_accounts.py tests/api/test_company_settings.py
+      tests/api/test_company_switching.py tests/api/test_dashboard_metrics.py
+      tests/api/test_day_book_exports.py tests/api/test_financial_status_filters.py
+      tests/api/test_inventory.py tests/api/test_invoice_discount.py
+      tests/api/test_invoice_dues_allocations.py tests/api/test_invoice_duplicate.py
+      tests/api/test_invoice_pan_display.py tests/api/test_invoice_product_names.py
+      tests/api/test_invoice_reference_notes.py tests/api/test_invoice_round_off.py
+      tests/api/test_invoice_tax_split.py tests/api/test_invoice_update_inventory.py
+      tests/api/test_invoice_view_filters_export.py tests/api/test_ledger_opening_balance.py
+      tests/api/test_mcp_api_token.py tests/api/test_payments.py
+      tests/api/test_products.py tests/api/test_products_inventory_merged.py
+      tests/api/test_tax_ledger.py tests/core/test_config.py
+      tests/core/test_security.py tests/services/test_credit_note_reporting.py
+      tests/services/test_credit_notes.py tests/services/test_financial_year_and_series.py
+      tests/services/test_inventory_service.py tests/services/test_invoice_discounts.py
+      tests/services/test_invoice_processor.py tests/services/test_mail.py
+      tests/services/test_pdf_price_display.py
+must_pass: {tests: ../hidden/test_must_pass.py, count: 1}                          # a normal bill still works
+limits: {timeout_s: 300}       # for each group of tests
