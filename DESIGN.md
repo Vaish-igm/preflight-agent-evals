@@ -16,7 +16,7 @@ write such changes every day. Their tests can pass while old records are silentl
 | Task 1: report card, all 10 rows pass after one fix in the grader (`docs/RESULTS.md`) | Built, tested |
 | Task 1: 6 attempts of 2 AI agents, each with my label (`results/20261231_final_runs`, `failures.csv`) | Done |
 | Task 1: report (`docs/REPORT.md`) | Done |
-| Task 2 | Later (`later/task-2.md`) |
+| Task 2 | Later |
 
 Nothing in the "Later" row may be described as done in a resume, README or interview.
 

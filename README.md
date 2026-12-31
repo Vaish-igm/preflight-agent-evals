@@ -30,7 +30,7 @@ You need Git, Python 3.10 or newer, and Docker (running). First the setup:
 git clone https://github.com/Vaish-igm/preflight-agent-evals.git
 cd preflight-agent-evals
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate        # Windows, in cmd: .venv\Scripts\activate
 pip install -e .
 docker build -t preflight-billing -f tasks/01_rule_change/Dockerfile tasks/01_rule_change/repo/backend
 ```

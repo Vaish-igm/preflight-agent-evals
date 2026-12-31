@@ -302,3 +302,13 @@ We noticed this only after seeing the scores. If we change the checker after tha
 - Kiya: `docs/REPORT.md` (1 page, owner ke ideas aur shabd) aur naya chhota README: ek vaakya, ek chart, result ki table, ek command, limits, licence.
 - Kyun: padhne wale ke paas 1-2 minute hote hain. README ke number `docs/RESULTS.md` se alag hue to ek test fail hoga.
 - Toota: Windows par naye clone mein chhe ke chhe saved patches toot jaate, kyunki git line endings badal deta hai. `.gitattributes` mein ek line jodi, aur ek test.
+
+**Step 4: naya clone**
+- Kiya: GitHub se khaali folder mein clone karke README ki commands ajnabi ki tarah chalayi (AI runner wali command chhod kar). Install, image, grade (84.37) aur saare tests chale: 167 passed, 1 skipped. Bina cache ke bani image par bhi 84.37 aaya.
+- Kyun: apne laptop par sab chalta hai, kyunki sab pehle se laga hua hai. Naye clone se hi pata chalta hai ki doosre ke paas chalega ya nahi.
+- Toota: README ki build ne laptop par `preflight-billing` image ka ID badal diya (`986c664b` se `c00a5992`), aur purani ID wali image hat gayi. Andar ki layers wahi hain (31 Dec, 12:29 ki), isliye scores par asar nahi.
+
+**Step 5: public hone se pehle ki jaanch**
+- Kiya: git history ke saare 439 file versions aur commit messages mein keys, tokens, passwords, mail, phone aur laptop ke folder dhoonde. Asli kuch nahi mila; jo mila wo app ka namuna data ya tests ke banaye hue naam hain. App ka MIT licence asli project jaisa hai.
+- Kyun: repo public hote hi poori purani history bhi sabko dikhti hai, sirf aaj ki files nahi.
+- Toota: kuch nahi. Kuch faisle project owner ke hain: apne code ka licence, kaun se papers padhe, aur kaun si planning files dikhani hain.

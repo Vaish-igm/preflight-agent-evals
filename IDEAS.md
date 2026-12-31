@@ -11,3 +11,6 @@ Naye ideas yahan likho, `PLAN.md` mein nahi. Inpe kaam 7 din ke baad.
   le jaata hai, kyunki canary sirf `preflight grade` mein hai.
 - **Disk ki limit (AI runner).** AI ke container mein `/work` aapke laptop ka folder hai. Agar AI galti se bahut badi file likh de, to
   laptop ki disk bhar sakti hai. Ilaaj: `docker run --ulimit fsize=...`, ek hi setting.
+- **Docker image ko pakka lock karna.** `tasks/01_rule_change/Dockerfile` mein `python:3.11-slim` aur kuch chhote packages ka
+  version tay nahi hai. Aaj nayi bani image par bhi wahi score aata hai, par ek saal baad packages badal sakte hain. Ilaaj:
+  base image ka digest aur `pip freeze` ki poori list.
