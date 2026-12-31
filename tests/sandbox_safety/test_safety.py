@@ -70,7 +70,7 @@ def test_anything_but_a_clear_yes_is_refused(monkeypatch, exit_code, output):
 
 @pytest.mark.parametrize("text, is_key", [
     ("GEMINI_API_KEY=abcd1234efgh", True), ("db_password: hunter2hunter2", True), (MADE_UP_KEY, True),
-    ("-----BEGIN OPENSSH PRIVATE KEY-----", True),
+    ("-----BEGIN OPENSSH PRIVATE KEY-----", True), ("AQ." + "made-up_" * 5, True),
     ("GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D", False),      # public, part of the Python image
     ("PATH=/usr/local/bin:/usr/bin", False), ("API_KEY=", False),
 ])

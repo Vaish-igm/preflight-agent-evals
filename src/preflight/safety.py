@@ -14,7 +14,8 @@ KEY_LIKE = re.compile(
     # a name like API_KEY or password with a value; GPG_KEY is public and part of the official Python image
     r"(?i:(?:(?<!GPG_)KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL)\w*[\"']?\s*[:=]\s*[\"']?[^\s\"']{8,})"
     # well-known key formats
-    r"|\bsk-[\w-]{20,}|\bgh[pousr]_\w{20,}|\bgithub_pat_\w{20,}|\bAIza[\w-]{30,}|\bhf_\w{20,}|\bAKIA[0-9A-Z]{16}"
+    r"|\bsk-[\w-]{20,}|\bgh[pousr]_\w{20,}|\bgithub_pat_\w{20,}|\bhf_\w{20,}|\bAKIA[0-9A-Z]{16}"
+    r"|\bAIza[\w-]{30,}|\bAQ\.[\w-]{30,}"              # Google: the old kind, and the new kind since May 2026
     r"|-----BEGIN [A-Z ]*PRIVATE KEY")
 
 
