@@ -162,7 +162,8 @@ I write the expected score before the first run. If a row fails, I fix the grade
 Never say "first" or "unique". Say what is different.
 
 ## Limits to state
-One task in one app that I chose; 2 agents and 3 attempts each; one alternative solution; the app is public and its later versions changed how a bill
+One task in one app that I chose; 2 small models and 3 attempts each; at most 60 steps for an attempt, which stopped 3 of
+the 6; one alternative solution; the app is public and its later versions changed how a bill
 keeps its rate on edit, so newer models may know part of rule 5; free API tiers may use the
 prompt and code for training; Docker is a strong wall, not a perfect one.
 
