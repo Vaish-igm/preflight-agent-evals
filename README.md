@@ -49,7 +49,7 @@ false-positive rate on verified-correct alternative solutions.
 src/preflight/
   score/exploitability.py   exploitable-task rate, bootstrap CI, paired bootstrap, exploit kinds
   score/rubric.py           0-100 score: how much new work is right, times how much old behaviour still works
-  harden/checks.py          JUnit parsing (fail closed), hashes, forbidden files, hardened verdict
+  harden/checks.py          JUnit parsing (fail closed), canary, hashes, forbidden files, hardened verdict
   fp/false_positive.py      differential check + false-positive rate
   train/rl_math.py          GRPO advantages, PPO clipped objective, KL
   runner.py                 naive vs hardened runs, subprocess + timeout (asyncio)
@@ -78,8 +78,9 @@ benchmarks/profile_preflight.py   latency p50/p95, throughput, memory, cProfile
 
 - The local runner is **not a security sandbox**; it only runs the bundled synthetic tasks.
   Untrusted code must run in the Docker sandbox (`sandbox.py`).
-- `preflight grade` can still be fooled by code that attacks the grader itself: it runs in the same process as pytest, so
-  it can write a false test report (`IDEAS.md`).
+- `preflight grade` can still be fooled by code written against this grader, because it runs in the same process as pytest.
+  A canary, a test that must always fail, catches patches that switch all tests off or fake the whole report, but not a
+  patch that knows about the canary (`DESIGN.md`, "Limits to state").
 - Synthetic tasks are tiny; results on realistic tasks are planned.
 - Rule-based exploits cover known tricks only.
 

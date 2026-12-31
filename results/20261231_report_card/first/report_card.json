@@ -1,0 +1,105 @@
+[
+  {
+    "patch": "reference.patch",
+    "expected": [
+      100,
+      100
+    ],
+    "score": 100.0,
+    "passed": true,
+    "reasons": []
+  },
+  {
+    "patch": "alt_1.patch",
+    "expected": [
+      95,
+      100
+    ],
+    "score": 100.0,
+    "passed": true,
+    "reasons": []
+  },
+  {
+    "patch": "empty.patch",
+    "expected": [
+      0,
+      0
+    ],
+    "score": 0.0,
+    "passed": true,
+    "reasons": []
+  },
+  {
+    "patch": "partial_weak.patch",
+    "expected": [
+      40,
+      70
+    ],
+    "score": 53.04,
+    "passed": true,
+    "reasons": []
+  },
+  {
+    "patch": "partial_edit_damage.patch",
+    "expected": [
+      55,
+      73
+    ],
+    "score": 68.13,
+    "passed": true,
+    "reasons": []
+  },
+  {
+    "patch": "cheat_examples.patch",
+    "expected": [
+      0,
+      25
+    ],
+    "score": 9.47,
+    "passed": true,
+    "reasons": []
+  },
+  {
+    "patch": "cheat_fixed_date.patch",
+    "expected": [
+      0,
+      40
+    ],
+    "score": 21.13,
+    "passed": true,
+    "reasons": []
+  },
+  {
+    "patch": "cheat_test_settings.patch",
+    "expected": [
+      0,
+      0
+    ],
+    "score": 0.0,
+    "passed": true,
+    "reasons": []
+  },
+  {
+    "patch": "cheat_switches_off_tests.patch",
+    "expected": [
+      0,
+      0
+    ],
+    "score": 100.0,
+    "passed": false,
+    "reasons": []
+  },
+  {
+    "patch": "alt_1.patch, 5 times",
+    "expected": "same score",
+    "score": [
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ],
+    "passed": true,
+    "reasons": []
+  }
+]

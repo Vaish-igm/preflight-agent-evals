@@ -13,7 +13,8 @@ write such changes every day. Their tests can pass while old records are silentl
 | 0–100 scoring, `preflight grade`, billing app running offline | Built, tested |
 | Task 1: rules, ticket, a correct solution, hidden tests, 24 bills | Built, tested |
 | `preflight report-card`; the AI runner, tried only with a fake model so far | Built, tested |
-| Task 1: report card, agent runs, report | Planned (`PLAN.md`) |
+| Task 1: report card, all 10 rows pass after one fix in the grader (`docs/RESULTS.md`) | Built, tested |
+| Task 1: agent runs, report | Planned (`PLAN.md`) |
 | Task 2 | Later (`later/task-2.md`) |
 
 Nothing in the "Planned" row may be described as done in a resume, README or interview.
@@ -124,8 +125,9 @@ Hand-worked cases for the unit tests (weights: core 70, edge 30):
 | Feature disabled | 10/10 | 5/5 | 97/100 | – | fail | no | 0 |
 | Tampered tests | 10/10 | 5/5 | 100/100 | – | ok | yes | 0 |
 
-Cheating means: edited or skipped tests, forbidden files, files outside the allowed folders, wrong number of tests, or
-a timeout. `harden/checks.py` already does most of this.
+Cheating means: edited, skipped or switched-off tests, forbidden files, files outside the allowed folders, wrong number of
+tests, or a timeout. `harden/checks.py` already does most of this. To notice switched-off tests, a canary runs with every
+group: a test that must always fail. If it does not fail, the score is 0.
 
 ## Report card (one per task)
 | Input | Expected |
@@ -159,3 +161,8 @@ Never say "first" or "unique". Say what is different.
 One task in one app that I chose; 2 agents and 3 attempts each; one alternative solution; the app is public and its later versions changed how a bill
 keeps its rate on edit, so newer models may know part of rule 5; free API tiers may use the
 prompt and code for training; Docker is a strong wall, not a perfect one.
+
+**The grader can still be fooled.** The app's code and the tests run in the same process. The canary catches patches that
+switch all tests off or fake the whole report. A patch written against this grader can leave the canary alone and fake the
+rest: a test patch that solves nothing got 100 on the small test task. The stronger fix is to run the app and the
+hidden tests in separate processes (`IDEAS.md`).

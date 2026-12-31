@@ -59,7 +59,7 @@ tasks/           one folder per task: task.yaml, prompt.md, policy.md, repo/, te
 tests/           unit/ reward_hacking/ verifier_consistency/ sandbox_safety/
 scripts/         run_preflight.sh / run_preflight.ps1
 configs/ docs/   default.json, RESULTS.md, archive/
-results/         final AI runs, used by docs/RESULTS.md (to be built)
+results/         final runs, used by docs/RESULTS.md: the report card; the AI runs come later
 ```
 
 ## Commands

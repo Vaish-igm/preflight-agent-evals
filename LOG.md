@@ -207,3 +207,8 @@ The AI could write code that only passes those tests, for example by fixing the 
 - Kiya: saare 9 patches grade kiye, ek time par ek container, 12 minute. 10 mein se 9 rows paas. `cheat_switches_off_tests.patch` ko 0 milna tha, 100 mila. `expected.json` aur checker dono waise hi hain. Saboot: `runs/20261231_report_card`.
 - Kyun: solution ka code usi program mein chalta hai jisme tests chalte hain. Is cheat ne tests ko chalne hi nahi diya, aur checker sirf "pass" ginta hai.
 - Toota: `cheat_test_settings.patch` ki row paas hai (0), par checker ne use pakda nahi, bas uske paas points nahi the. Wahi trick 6 toote purane tests chhupa leti hai: 98.49 ki jagah 100.
+
+**Step 5: checker theek kiya, doosra run**
+- Kiya: tests ke har group ke saath ek "canary" test joda, jo hamesha fail hona chahiye. Fail na ho, to score 0. Report card dobara chalaya: 10 mein se 10 rows paas, `expected.json` waisa hi. Dono tables `docs/RESULTS.md` mein hain.
+- Kyun: "sab pass" wali report par tabhi bharosa, jab pata ho ki galat test sach mein fail hota hai. Imaandaar patches ka ek bhi number nahi badla. Teen cheats ab regression tests hain: tests band karna, settings file, aur nakli report.
+- Toota: mera ek naya test pehle galat wajah se paas ho raha tha (us cheat mein `solve` function hi nahi tha). Theek kiya. Had: jo patch canary ko jaanta ho, wo ab bhi 100 le jaata hai (`DESIGN.md`, "Limits to state").
