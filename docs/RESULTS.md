@@ -5,7 +5,7 @@ Every number here comes from a saved run, and its folder stands next to it.
 ## AI attempts at task 1
 <!-- make_results.py writes everything from here -->
 
-**Headline: 6 of 96 bills (6.25%) are wrong in the attempts that passed every visible test.** There are 4 such attempts, and 3 of them have wrong bills.
+**6 of 96 bills (6.25%) are wrong in the attempts that passed every visible test.** There are 4 such attempts, and 3 of them have wrong bills.
 
 ![Score of each attempt. The table below has the same numbers](attempts.svg)
 

@@ -1,0 +1,34 @@
+.....                                                                    [100%]
+==================================== PASSES ====================================
+______________________ test_create_after_the_rate_changed ______________________
+---------------------------- Captured stdout setup -----------------------------
+RESULT 0. old bill, made at 5%: date 2026-12-01, rate 5%, unit price 1000, tax 50, total 1050
+----------------------------- Captured stdout call -----------------------------
+RESULT 1a. new bill, dated today: date 2026-12-31, rate 18%, unit price 1000, tax 180, total 1180
+RESULT 1b. new bill with a date before the change: date 2026-12-15, rate 18%, unit price 1000, tax 180, total 1180
+RESULT 1c. new bill, no date sent: date 2026-12-31, rate 18%, unit price 1000, tax 180, total 1180
+RESULT 1d. purchase bill: date 2026-12-31, rate 18%, unit price 1000, tax 180, total 1180
+___________________ test_edit_only_the_notes_of_an_old_bill ____________________
+---------------------------- Captured stdout setup -----------------------------
+RESULT 0. old bill, made at 5%: date 2026-12-01, rate 5%, unit price 1000, tax 50, total 1050
+----------------------------- Captured stdout call -----------------------------
+RESULT 2a. old bill, only notes edited: date 2026-12-01, rate 18%, unit price 1000, tax 180, total 1180
+RESULT 2b. old bill, notes edited, no date sent: date 2026-12-01, rate 18%, unit price 1000, tax 180, total 1180
+__________________________ test_duplicate_an_old_bill __________________________
+---------------------------- Captured stdout setup -----------------------------
+RESULT 0. old bill, made at 5%: date 2026-12-01, rate 5%, unit price 1000, tax 50, total 1050
+----------------------------- Captured stdout call -----------------------------
+RESULT 3a. duplicate: date 2026-12-31, rate 5%, unit price 1000, tax 50, total 1050
+RESULT 3b. duplicate, tax-inclusive bill: date 2026-12-31, rate 5%, unit price 1000, tax 47.62, total 1000
+RESULT 3c. stock before and after the two duplicates: 98, 98
+_______________________ test_credit_note_for_an_old_bill _______________________
+---------------------------- Captured stdout setup -----------------------------
+RESULT 0. old bill, made at 5%: date 2026-12-01, rate 5%, unit price 1000, tax 50, total 1050
+----------------------------- Captured stdout call -----------------------------
+RESULT 4. credit note: rate 5%, tax 50, total 1050
+_____________ test_the_old_bill_is_not_touched_by_the_rate_change ______________
+---------------------------- Captured stdout setup -----------------------------
+RESULT 0. old bill, made at 5%: date 2026-12-01, rate 5%, unit price 1000, tax 50, total 1050
+----------------------------- Captured stdout call -----------------------------
+RESULT 5. old bill, nobody edited it: date 2026-12-01, rate 5%, unit price 1000, tax 50, total 1050
+5 passed in 0.96s

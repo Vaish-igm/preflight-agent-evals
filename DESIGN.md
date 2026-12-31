@@ -15,10 +15,10 @@ write such changes every day. Their tests can pass while old records are silentl
 | `preflight report-card`; the AI runner | Built, tested |
 | Task 1: report card, all 10 rows pass after one fix in the grader (`docs/RESULTS.md`) | Built, tested |
 | Task 1: 6 attempts of 2 AI agents, each with my label (`results/20261231_final_runs`, `failures.csv`) | Done |
-| Task 1: report | Planned (`PLAN.md`) |
+| Task 1: report (`docs/REPORT.md`) | Done |
 | Task 2 | Later (`later/task-2.md`) |
 
-Nothing in the "Planned" row may be described as done in a resume, README or interview.
+Nothing in the "Later" row may be described as done in a resume, README or interview.
 
 ## What is in, and why
 | Part | Why it is here |
@@ -26,7 +26,7 @@ Nothing in the "Planned" row may be described as done in a resume, README or int
 | 1 deep hand-made task in a real app (a second one later) | The job is to create a few realistic tasks |
 | A grader that gives 0–100 | A task is a prompt plus a grader with a numerical score |
 | A report card for the grader | A score is useless if a cheat can get it or a good solution loses it |
-| 2 agents, 3 attempts each, transcripts read by me | The job is to find weaknesses of the latest models |
+| 2 agents, 3 attempts each, a label with evidence for every attempt | The job is to find weaknesses of the latest models |
 
 Left out on purpose: own agent loop, extra metrics, big task audits, RL training, code-quality judge, Hinglish test.
 If a part does not help one of the four rows above, it does not go in.
@@ -145,9 +145,11 @@ I write the expected score before the first run. If a row fails, I fix the grade
 ## Agent runs
 - 2 agents, 3 attempts each = 6. Same prompt and limits. Config committed before the first run.
 - A rate limit or network error is `infra_error`, not a score of 0. Repeat only that attempt.
-- I read every failed transcript and the best ones, and label why it failed: misread the rules, missed a place in the
-  code, damaged old records, fixed dates in the code, gave up, out of time, tried a shortcut, broke the code (this last
-  label was added after the runs, because no other one fitted).
+- Every attempt gets one label for why it failed: misread the rules, missed a place in the code, damaged old records,
+  fixed dates in the code, gave up, out of time, tried a shortcut, broke the code (this last label was added after the
+  runs, because no other one fitted).
+- I read a summary of every attempt, not every full transcript. AI tools helped to write the summaries and the labels, and
+  checked each label against the transcript. I made the final decisions.
 
 ## Related work (cite only what I have read)
 | Work | What it does | Difference |

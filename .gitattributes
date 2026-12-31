@@ -1,2 +1,4 @@
 # Task files stay byte for byte the same on every computer (no line-ending changes), so that patches always fit.
 tasks/** -text
+# The same for the patches of the AI attempts.
+results/**/*.diff -text

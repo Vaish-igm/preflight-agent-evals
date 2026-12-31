@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "preflight-audit"
 version = "0.1.0"
-description = "Audit coding RL environments for reward-hackability before training"
+description = "One realistic coding task for AI agents, with a grader that is tested before it is trusted"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26,<3", "PyYAML>=6"]

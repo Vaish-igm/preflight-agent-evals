@@ -292,3 +292,13 @@ We noticed this only after seeing the scores. If we change the checker after tha
 - Kiya: `scripts/make_results.py` banaya. Ye sirf `results/` aur `failures.csv` padh kar headline, tables aur chart (`docs/attempts.svg`) `docs/RESULTS.md` mein likhta hai. Headline: saare visible tests paas karne wale 4 attempts mein 96 mein se 6 bills galat (6.25%).
 - Kyun: number haath se likhe jayein to galti ho sakti hai. Ab ek test fail ho jata hai agar page aur saved runs alag hon.
 - Toota: `results/` mein ye saboot nahi tha ki kaun se bills galat the aur app kyun chalu nahi hui. Test reports aur do error files wahan jod di.
+
+**Step 2: draft**
+- Kiya: project owner ne 1 page ka draft likha. Har daava saved runs se milaya, 3 jagah chhota sudhaar kiya: 50 se 180 rate badalne ke baad hua; 24 mein se 13 bills points dete hain; 3 duplicate bills mein se 2 galat the.
+- Kyun: report ki har baat ka saboot repo mein hona chahiye. "50 se 180" wala run ab `results/20261231_rate_today` mein hai.
+- Toota: `DESIGN.md` kehta tha ki har failed transcript padha gaya. Sach ye hai ki summaries padhi gayi, to line badal di.
+
+**Step 3: README aur report**
+- Kiya: `docs/REPORT.md` (1 page, owner ke ideas aur shabd) aur naya chhota README: ek vaakya, ek chart, result ki table, ek command, limits, licence.
+- Kyun: padhne wale ke paas 1-2 minute hote hain. README ke number `docs/RESULTS.md` se alag hue to ek test fail hoga.
+- Toota: Windows par naye clone mein chhe ke chhe saved patches toot jaate, kyunki git line endings badal deta hai. `.gitattributes` mein ek line jodi, aur ek test.

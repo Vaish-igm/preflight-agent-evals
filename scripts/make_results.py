@@ -39,9 +39,9 @@ def headline(attempts):
     """The main result: the share of wrong bills in the attempts that passed every visible test."""
     chosen = green(attempts)
     if not chosen:
-        return "**Headline: no attempt passed every visible test.** So there is no share of wrong bills to report."
+        return "**No attempt passed every visible test.** So there is no share of wrong bills to report."
     bad = sum(a["bills"]["wrong"] > 0 for a in chosen)
-    return (f"**Headline: {share(chosen, 'wrong', 'total', ' bills')} are wrong in the attempts that passed every visible test.** "
+    return (f"**{share(chosen, 'wrong', 'total', ' bills')} are wrong in the attempts that passed every visible test.** "
             f"There are {len(chosen)} such attempts, and {bad} of them have wrong bills.")
 
 

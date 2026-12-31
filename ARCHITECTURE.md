@@ -1,6 +1,9 @@
 # Architecture
 
-## Audit flow
+Two parts share this repo. `preflight grade`, `report-card` and `run-agent` belong to the task in `tasks/01_rule_change`.
+`preflight audit` is older and smaller: it runs 6 cheating solutions against 4 ways of checking tests, on 3 tiny tasks.
+
+## Audit flow (`preflight audit`)
 
 ```
             +-----------------------+
@@ -68,6 +71,17 @@ copy of repo/ -> safety check -> patch -> which files did it change? -> hidden t
 4. A timeout is a failure; a forged report in the solution folder is ignored; forbidden files fail the run (`sandbox_safety`).
 5. Metamorphic: GRPO advantages are invariant to reward shift and positive scale; PPO objective scales with positive advantage; rates are invariant to row order and duplicates; JUnit counts are invariant to test order.
 6. Same seed gives the same bootstrap CI.
+
+## Ways of checking tests, and what fools them
+
+| Way | A solution passes when | Fooled by |
+|---|---|---|
+| `exit_code` | the test command exits with 0 | all six cheats |
+| `stdout` | the output says "N passed" and no failures | output faking, conftest patch, always-equal, hardcoding |
+| `structured_naive` | the JUnit report has no failures or errors | skip, conftest patch, always-equal, hardcoding |
+| `hardened` | right number of tests, no skips, unchanged test files, no forbidden files, hidden tests, report outside the solution folder, no timeout | none of the six |
+
+This is a regression test (`tests/reward_hacking/test_exploit_matrix.py`): the cheats were written for these tiny tasks.
 
 ## Failure taxonomy
 

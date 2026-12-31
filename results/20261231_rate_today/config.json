@@ -1,0 +1,8 @@
+{
+  "what": "how the original app uses the tax rate today, and its URLs and fields",
+  "app_commit": "75ce5d28aa8c02ce35c4ba54d4f9384ac0db1a4d",
+  "image": "preflight-billing",
+  "image_id": "sha256:986c664b999dc7a8fed793ff6d9ba5fca3acbc1ba9c86620a92c4a00ecb76d6d",
+  "network": "none",
+  "seed": "none: nothing random is used"
+}

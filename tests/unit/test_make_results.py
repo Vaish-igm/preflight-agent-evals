@@ -25,6 +25,18 @@ def test_the_page_and_the_chart_in_docs_are_up_to_date():
     assert svg == (ROOT / "docs/attempts.svg").read_text(encoding="utf-8")
 
 
+def test_the_readme_has_the_same_numbers():
+    """The headline and the table in the README are the ones of docs/RESULTS.md."""
+    readme, attempts = (ROOT / "README.md").read_text(encoding="utf-8"), m.read_attempts(ROOT)
+    assert m.headline(attempts) in readme and m.agent_table(attempts) in readme
+
+
+def test_the_saved_patches_keep_their_line_endings():
+    """On Windows git changes line endings on checkout, and then a patch does not fit any more. .gitattributes stops that."""
+    patches = list((ROOT / m.RUNS).glob("*/patch.diff"))
+    assert len(patches) == 6 and not any(b"\r" in patch.read_bytes() for patch in patches)
+
+
 def test_main_writes_both_files(tmp_path, monkeypatch):
     for folder in ("scripts", "docs"):
         (tmp_path / folder).mkdir()
@@ -63,9 +75,9 @@ def test_a_missing_or_an_extra_label_is_an_error(tmp_path, labelled):
 def test_the_headline_counts_only_attempts_that_passed_every_visible_test():
     attempts = [attempt("a_1", 80, wrong=2), attempt("a_2", 96), attempt("a_3", 40, wrong=9, visible=2), attempt("a_4", 0, wrong=None, visible=0)]
     assert m.green(attempts) == attempts[:2]
-    assert m.headline(attempts) == ("**Headline: 2 of 48 bills (4.17%) are wrong in the attempts that passed every visible test.** "
+    assert m.headline(attempts) == ("**2 of 48 bills (4.17%) are wrong in the attempts that passed every visible test.** "
                                     "There are 2 such attempts, and 1 of them have wrong bills.")
-    assert "no attempt passed every visible test" in m.headline(attempts[2:])
+    assert "No attempt passed every visible test" in m.headline(attempts[2:])
 
 
 def test_a_share_leaves_out_apps_that_did_not_start():
