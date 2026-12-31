@@ -94,3 +94,23 @@ Some tests pass one time and fail the next time. Then we cannot trust the score.
 - Kiya: products, bills aur credit notes ke URLs aur fields app ke apne schema se nikaale, aur "start date wale rate" ke 2 options diye. Chunna project owner ka kaam hai.
 - Kyun: hidden tests inhi naamon se app chalayenge. Ek naam galat hua, to sahi solution bhi fail ho jayega.
 - Toota: kuch nahi.
+
+**Step 3 aur 4: rules aur ticket**
+- Kiya: `policy.md` aur `prompt.md` project owner ne khud likhe. AI ne strict reviewer ban kar 9 kamiyan batayi, aur har jawab owner ne apne shabdon mein joda.
+- Kyun: hidden tests sirf wahi check karenge jo in files mein likha hai. Rule adhoora ho, to sahi solution bhi fail ho jayega.
+- Toota: ek baar file save nahi hui thi. Final check mein pakda gaya.
+
+**Step 5: sahi solution ka plan**
+- Kiya: ek nayi table (product, start date, rate), rate chunne ka rule ek hi function mein, aur naye, edit aur duplicate bill ka hisaab ek hi jagah se.
+- Kyun: rule ek jagah likha ho, to koi bill use bhool nahi sakta.
+- Toota: kuch nahi.
+
+**Step 6: sahi solution banana**
+- Kiya: chhote steps mein banaya, aur har step ke baad app ke 398 purane tests pass. `report_card/reference.patch`: 6 files, 112 lines judi, 50 hati. Rules ki 45 alag jaanchein bhi pass. Saboot: `runs/20261231_reference`.
+- Kyun: sahi jawab haath mein ho, tabhi grader ko parakh sakte hain.
+- Toota: asli app ki ek purani kami mili. Financial year na ho, to lagaataar do credit notes ko ek hi number milta hai aur app crash hoti hai. Day 4 ke tests mein pehle financial year banana hoga.
+
+**Step 7: har jagah ki jaanch**
+- Kiya: code mein rate padhne aur likhne ki har jagah dekhi. Asli aur patch wali app se same random kaam karwaya: 932 jawab, sab same.
+- Kyun: ek bhooli hui jagah hi galat tax banati hai.
+- Toota: AI ke solution mein ek kami thi. Demo data wali script products mitati thi, par unke naye rates nahi, isliye naye product ko purane ka rate mil jaata. Pehle test se saabit kiya, phir theek kiya.

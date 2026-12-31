@@ -1,6 +1,13 @@
 # Task 1: Change the rule, keep the past
 
-Not ready yet: the rules, the prompt and the hidden tests are still to be written (see `PLAN.md`).
+Not ready yet: the hidden tests and `task.yaml` are still to be written (see `PLAN.md`).
+
+| File | What it is |
+|---|---|
+| `prompt.md` | The ticket that the AI gets, written by the project owner |
+| `policy.md` | The rules, written by the project owner |
+| `repo/` | The app that the AI changes |
+| `report_card/reference.patch` | A correct solution. The AI never sees it |
 
 ## The app
 `repo/` holds the `backend` folder and the licence (MIT) of
@@ -20,3 +27,20 @@ docker run --rm --network none --mount "type=bind,source=${PWD}/tasks/01_rule_ch
 
 Result on 31 December 2026: 398 passed, none skipped, the same in 3 runs. Two more runs with the clock moved to 5 January and
 1 April 2027 also passed. No test needs a database server or the internet, so none is left out.
+
+## The correct solution
+`report_card/reference.patch` changes 6 files (112 lines added, 50 removed):
+- A new table keeps the added rates with their start dates. One function, `Product.gst_rate_on(day)`, picks the rate.
+- New, edited and duplicated bills are worked out in one place, `InvoiceProcessor.add_lines_and_totals`, with the rate of the
+  bill's own date.
+- Credit notes and reports did not need a change. They already use the rate saved on the bill.
+- The demo data script also clears the new table. Without this, a new product could get the rate of a deleted one.
+
+With this patch all 398 old tests still pass.
+
+## Good to know when writing tests
+- Create a financial year first. Without one, the original app gives two credit notes in a row the same number and crashes.
+- Use prices with 2 decimals, because the app saves no more than that. If a price had 3 decimals, the duplicate made by this
+  solution can differ from the old bill by a few hundredths.
+- Do not freeze the clock before the first request to a URL. FastAPI prepares the input fields of a URL at that moment, and
+  `freezegun` breaks this.
