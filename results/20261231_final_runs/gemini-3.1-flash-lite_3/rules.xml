@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="20" time="0.000" timestamp="2026-03-20T12:00:00+00:00" hostname="7d8a652ca1e4"><testcase classname="hidden.test_rules" name="test_rule_1_the_same_start_date_again_replaces_the_rate" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_1_only_rates_from_0_to_100_are_accepted" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_2_the_new_rate_applies_from_its_start_date" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_2_the_latest_start_date_counts_not_the_last_added" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_2_a_future_rate_waits_for_its_day" time="86400.000"><failure message="AssertionError: assert ('2026-03-21'... 50.0, 1050.0) == ('2026-03-21', 18, 180, 1180)&#10;  &#10;  At index 1 diff: 5.0 != 18&#10;  Use -v to get more diff">shop = &lt;conftest.Shop object at 0x7aa06c7e2350&gt;
+
+    def test_rule_2_a_future_rate_waits_for_its_day(shop):
+        chair = shop.product(5)
+        shop.add_rate(chair, 18, "2026-03-21")          # tomorrow
+        assert seen(shop.bill(chair, None)) == ("2026-03-20", 5, 50, 1050)      # without a date, a bill gets today's date
+        shop.today("2026-03-21")
+&gt;       assert seen(shop.bill(chair, None)) == ("2026-03-21", 18, 180, 1180)
+E       AssertionError: assert ('2026-03-21'... 50.0, 1050.0) == ('2026-03-21', 18, 180, 1180)
+E         
+E         At index 1 diff: 5.0 != 18
+E         Use -v to get more diff
+
+../hidden/test_rules.py:60: AssertionError</failure></testcase><testcase classname="hidden.test_rules" name="test_rule_3_the_old_rate_counts_from_the_beginning_until_the_first_start_date" time="-86400.000" /><testcase classname="hidden.test_rules" name="test_rule_3_changing_the_old_rate_only_affects_dates_before_that" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_4_adding_a_rate_never_changes_a_saved_bill" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_5_an_edit_uses_the_rate_of_the_bills_own_date" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_5_a_rate_added_after_the_bill_was_saved_counts_too" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_5_a_changed_date_brings_the_rate_of_the_new_date" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_6_a_duplicate_gets_todays_date_and_todays_rate" time="0.000"><failure message="AssertionError: assert ('2026-03-20'...120.0, 1120.0) == ('2026-03-20', 28, 280, 1280)&#10;  &#10;  At index 1 diff: 12.0 != 28&#10;  Use -v to get more diff">shop = &lt;conftest.Shop object at 0x7aa06c540990&gt;
+
+    def test_rule_6_a_duplicate_gets_todays_date_and_todays_rate(shop):
+        chair = shop.product(12)
+        old = shop.bill(chair, "2025-12-05")
+        shop.add_rate(chair, 28, "2026-01-10")
+        shop.add_rate(chair, 3, "2026-04-01")
+&gt;       assert seen(shop.duplicate(old)) == ("2026-03-20", 28, 280, 1280)
+E       AssertionError: assert ('2026-03-20'...120.0, 1120.0) == ('2026-03-20', 28, 280, 1280)
+E         
+E         At index 1 diff: 12.0 != 28
+E         Use -v to get more diff
+
+../hidden/test_rules.py:118: AssertionError</failure></testcase><testcase classname="hidden.test_rules" name="test_rule_6_price_discount_and_stock_work_as_before" time="0.000"><failure message="AssertionError: assert ('2026-03-20'..., 96.0, 896.0) == ('2026-03-20', 25, 200, 1000)&#10;  &#10;  At index 1 diff: 12.0 != 25&#10;  Use -v to get more diff">shop = &lt;conftest.Shop object at 0x7aa06c53aad0&gt;
+
+    def test_rule_6_price_discount_and_stock_work_as_before(shop):
+        chair = shop.product(12)
+        line = {"product_id": chair, "quantity": 2, "unit_price": 500, "discount_type": "percentage", "discount_value": 20}
+        old = shop.bill(chair, "2025-12-05", items=[line])                      # 2 x 500 less 20% is 800
+        shop.change_product(chair, rate=12, price=900)
+        shop.add_rate(chair, 25, "2026-01-10")
+        stock = shop.stock()
+        copy = shop.duplicate(old)
+&gt;       assert seen(copy) == ("2026-03-20", 25, 200, 1000)
+E       AssertionError: assert ('2026-03-20'..., 96.0, 896.0) == ('2026-03-20', 25, 200, 1000)
+E         
+E         At index 1 diff: 12.0 != 25
+E         Use -v to get more diff
+
+../hidden/test_rules.py:132: AssertionError</failure></testcase><testcase classname="hidden.test_rules" name="test_rule_6_tax_inside_the_price_and_a_bill_discount_work_as_before" time="0.000"><failure message="AssertionError: assert ('2026-03-20'...100.0, 1050.0) == ('2026-03-20', 25, 220, 1050)&#10;  &#10;  At index 1 diff: 10.0 != 25&#10;  Use -v to get more diff">shop = &lt;conftest.Shop object at 0x7aa06c5b6a10&gt;
+
+    def test_rule_6_tax_inside_the_price_and_a_bill_discount_work_as_before(shop):
+        chair = shop.product(10)
+        old = shop.bill(chair, "2025-12-05", 1100, tax_inclusive=True, discount_type="net", discount_value=50)
+        assert seen(old) == ("2025-12-05", 10, 100, 1050)                       # 1100 is 1000 + 100 tax, then 50 off
+        shop.add_rate(chair, 25, "2026-01-10")
+&gt;       assert seen(shop.duplicate(old)) == ("2026-03-20", 25, 220, 1050)       # 1100 is 880 + 220 tax, then 50 off
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ('2026-03-20'...100.0, 1050.0) == ('2026-03-20', 25, 220, 1050)
+E         
+E         At index 1 diff: 10.0 != 25
+E         Use -v to get more diff
+
+../hidden/test_rules.py:142: AssertionError</failure></testcase><testcase classname="hidden.test_rules" name="test_rule_7_a_return_uses_the_rate_saved_on_the_bill" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_7_a_return_after_another_change" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_8_any_date_any_rate_many_changes[1]" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_8_any_date_any_rate_many_changes[2]" time="0.000" /><testcase classname="hidden.test_rules" name="test_rule_8_any_date_any_rate_many_changes[3]" time="0.000" /><testcase classname="canary.test_canary" name="test_canary_must_fail" time="0.000"><failure message="assert False">def test_canary_must_fail():
+&gt;       assert False
+E       assert False
+
+../canary/test_canary.py:2: AssertionError</failure></testcase></testsuite></testsuites>

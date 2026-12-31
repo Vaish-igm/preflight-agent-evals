@@ -1,0 +1,16 @@
+cat: /tmp/report.xml: No such file or directory
+ImportError while loading conftest '/work/hidden/conftest.py'.
+../hidden/conftest.py:7: in <module>
+    from tests.conftest import client, setup_db         # noqa: E402,F401  the app's own setup: an empty database and an admin
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/conftest.py:11: in <module>
+    from app_main import app
+app_main.py:9: in <module>
+    from src.api.routes import auth, users, products, inventory, invoices, ledgers, company, payments, smtp, email as email_routes, shortcuts, invoice_series as invoice_series_routes, financial_years as financial_years_routes
+src/api/routes/invoices.py:28: in <module>
+    from src.services.invoice_processor import InvoiceProcessor
+E     File "/work/backend/src/services/invoice_processor.py", line 415
+E       """
+E       ^
+E   SyntaxError: unterminated triple-quoted string literal (detected at line 449)
+🚀 Backend running in development mode (loaded from .env)

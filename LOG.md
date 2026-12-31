@@ -285,3 +285,10 @@ If the AI sees the hidden tests, it can write code only to pass them, without fo
 3. We know the policy did not clearly say what happens to a bill without a date. Why did we not remove that test and calculate the scores again?
 
 We noticed this only after seeing the scores. If we change the checker after that, it looks like we want nicer numbers. So we kept the test and the scores, and wrote the problem in DESIGN.md. We also wrote what the scores would be without that test: 83.85 for three attempts and 96.67 for one. The wrong bills stay the same. The proper fix is to make the policy clear and run all the attempts again.
+
+## Day 7 (31 Dec 2026)
+
+**Step 1: results**
+- Kiya: `scripts/make_results.py` banaya. Ye sirf `results/` aur `failures.csv` padh kar headline, tables aur chart (`docs/attempts.svg`) `docs/RESULTS.md` mein likhta hai. Headline: saare visible tests paas karne wale 4 attempts mein 96 mein se 6 bills galat (6.25%).
+- Kyun: number haath se likhe jayein to galti ho sakti hai. Ab ek test fail ho jata hai agar page aur saved runs alag hon.
+- Toota: `results/` mein ye saboot nahi tha ki kaun se bills galat the aur app kyun chalu nahi hui. Test reports aur do error files wahan jod di.

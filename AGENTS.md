@@ -57,8 +57,8 @@ days/ later/     one file per day; Task 2 for later (only on my computer, not in
 tasks/           one folder per task: task.yaml, prompt.md, policy.md, repo/, tests/, report_card/, README.md
                  00_square tests the grader itself; 01_rule_change is the first real task
 tests/           unit/ reward_hacking/ verifier_consistency/ sandbox_safety/
-scripts/         run_preflight.sh / run_preflight.ps1
-configs/ docs/   default.json, final_runs.json, RESULTS.md, archive/
+scripts/         run_preflight.sh / run_preflight.ps1, make_results.py
+configs/ docs/   default.json, final_runs.json, RESULTS.md, attempts.svg, archive/
 results/         final runs, used by docs/RESULTS.md: the report card and the 6 AI attempts
 failures.csv     my label and one line of evidence for each AI attempt
 ```
@@ -71,4 +71,5 @@ failures.csv     my label and one line of evidence for each AI attempt
   `infra_error`, the same command continues it.
 - The AI runner and its tests need `pip install -e ".[agent]"`. On my laptop this is installed in `~/preflight-venv`, outside
   OneDrive, so use `~/preflight-venv/Scripts/python` there. With another Python the runner's tests are skipped.
+- Numbers and chart of the AI attempts in `docs/RESULTS.md`: `python scripts/make_results.py`. Never change them by hand.
 - Full preflight: `bash scripts/run_preflight.sh` (Windows: `scripts\run_preflight.ps1`)

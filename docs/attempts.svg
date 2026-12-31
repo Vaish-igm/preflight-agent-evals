@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 336" role="img" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#191919">
+<title>Score of each attempt</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24" y="32" stroke="#ffffff" stroke-width="4" paint-order="stroke" font-size="17" font-weight="600">Score of each attempt</text>
+<text x="24" y="54" stroke="#ffffff" stroke-width="4" paint-order="stroke" fill="#666666">Under each dot: how many of the 24 bills are wrong</text>
+<circle cx="31" cy="76" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="44" y="80.5" stroke="#ffffff" stroke-width="4" paint-order="stroke" >passed every visible test</text>
+<circle cx="221" cy="76" r="5.5" fill="#ffffff" stroke="#767676" stroke-width="2"/>
+<text x="234" y="80.5" stroke="#ffffff" stroke-width="4" paint-order="stroke" >did not</text>
+<line x1="180" y1="104" x2="180" y2="296" stroke="#e4e4e4"/>
+<text x="180" y="316" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" fill="#666666">0</text>
+<line x1="286" y1="104" x2="286" y2="296" stroke="#e4e4e4"/>
+<text x="286" y="316" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" fill="#666666">20</text>
+<line x1="392" y1="104" x2="392" y2="296" stroke="#e4e4e4"/>
+<text x="392" y="316" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" fill="#666666">40</text>
+<line x1="498" y1="104" x2="498" y2="296" stroke="#e4e4e4"/>
+<text x="498" y="316" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" fill="#666666">60</text>
+<line x1="604" y1="104" x2="604" y2="296" stroke="#e4e4e4"/>
+<text x="604" y="316" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" fill="#666666">80</text>
+<line x1="710" y1="104" x2="710" y2="296" stroke="#e4e4e4"/>
+<text x="710" y="316" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" fill="#666666">100</text>
+<text x="24" y="156.5" stroke="#ffffff" stroke-width="4" paint-order="stroke" >gemini-3.1-flash-lite</text>
+<circle cx="180" cy="152" r="5.5" fill="#ffffff" stroke="#767676" stroke-width="2"/>
+<text x="180" y="138" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="start" dx="-7" font-weight="600">0</text>
+<text x="180" y="175" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="start" dx="-7" fill="#666666">app did not start</text>
+<circle cx="610.413" cy="143" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="610.413" cy="161" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="610.413" y="129" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" font-weight="600">81.21</text>
+<text x="610.413" y="184" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" fill="#666666">2 wrong</text>
+<text x="24" y="252.5" stroke="#ffffff" stroke-width="4" paint-order="stroke" >gemini-3.5-flash-lite</text>
+<circle cx="180" cy="248" r="5.5" fill="#ffffff" stroke="#767676" stroke-width="2"/>
+<text x="180" y="234" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="start" dx="-7" font-weight="600">0</text>
+<text x="180" y="271" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="start" dx="-7" fill="#666666">app did not start</text>
+<circle cx="627.161" cy="248" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="627.161" y="234" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" font-weight="600">84.37</text>
+<text x="627.161" y="271" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" fill="#666666">2 wrong</text>
+<circle cx="693.252" cy="248" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="693.252" y="234" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" font-weight="600">96.84</text>
+<text x="693.252" y="271" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" fill="#666666">0 wrong</text>
+</svg>
