@@ -52,4 +52,9 @@ Har step ke baad 3 lines: kya kiya, kyun, kya toota.
 **Step 6: billing app laana**
 - Kiya: sirf `backend` aur `LICENSE` ko `tasks/01_rule_change/repo` mein copy kiya (202 files, `.git` nahi). Har file ka fingerprint asli commit se milaya: sab same.
 - Kyun: AI ko ek asli app par kaam dena hai, aur app ka version hamesha wahi rehna chahiye.
-- Toota: app ki 196 files mein Windows wali line endings hain. Git unhe badal deta to patches fit nahi hote, isliye `.gitattributes` joda.
+- Toota: is laptop ka Git files ki line endings badal deta hai, aur tab patches fit nahi hote. Isliye `.gitattributes` joda. (Maine pehle galat gina tha ki 196 files mein Windows line endings hain. Asal mein ek bhi nahi.)
+
+**Step 7: app ko offline chalana**
+- Kiya: app ki image banayi (`tasks/01_rule_change/Dockerfile`) aur uske apne tests 3 baar sandbox mein chalaye: har baar 398 pass, 0 skip. Ghadi 5 January aur 1 April 2027 par karke bhi 398 pass. Koi test chhodna nahi pada.
+- Kyun: AI ko aisi app chahiye jo bina internet aur bina database server ke chale. Aur jo test tareekh badalne se fail ho, wo score ko galat kar dega.
+- Toota: app start hote hi Postgres maangti thi. `app_main.py` mein ek line badli: migrations ab sirf Postgres par chalti hain.

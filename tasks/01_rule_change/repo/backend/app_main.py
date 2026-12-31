@@ -59,7 +59,8 @@ def run_pending_migrations() -> None:
     print("✓ Database migrations up to date.")
 
 
-run_pending_migrations()
+if engine.dialect.name == "postgresql":  # the migrations are PostgreSQL only; create_all is enough for SQLite
+    run_pending_migrations()
 
 app = FastAPI(title="Simple Invoicing API", version="0.1.0")
 
