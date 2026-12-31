@@ -322,3 +322,8 @@ We noticed this only after seeing the scores. If we change the checker after tha
 - Done: the repo is public. It was opened without a login: the pages, the chart and the test runs can be seen, the planning files cannot. A clone without a login gives 84.37 with the README's command.
 - Why: only a look without a login shows what a stranger really sees.
 - Broke: the change did not go through in the browser, so the AI assistant made it with one command after the project owner said yes. For a few seconds the pages still answered 404.
+
+**Step 8: a short text about the project** (before step 7, which is not finished yet)
+- Done: wrote three versions of one or two lines about the project, and a description in five lines. Every number comes from `docs/RESULTS.md` and was compared with the saved runs again.
+- Why: most readers see only a few lines, so these lines must be true and easy to check.
+- Broke: nothing.
