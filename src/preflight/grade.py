@@ -64,7 +64,8 @@ def check_patch(work, before, task):
     after = file_hashes(work)
     changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
     forbidden = {Path(p).relative_to(work).as_posix() for p in forbidden_files(work)}
-    tests = [PurePosixPath(task["folder"], word) for group in task["old"].values() for word in group["tests"].split()]
+    groups = [*task["groups"].values(), *task["old"].values()]              # new tests can be visible to the AI too
+    tests = [PurePosixPath(task["folder"], word) for group in groups for word in group["tests"].split()]
     found = {"files outside the allowed folders": [p for p in changed if not _inside(p, task["allowed"])],
              "test files changed": [p for p in changed if _inside(p, tests)],
              "forbidden files": [p for p in changed if p in forbidden]}
@@ -82,6 +83,19 @@ def run_group(work, task, group, report):
     no_failures = counts and {**counts, "failed": 0, "errors": 0}      # a failed test costs points; it is not cheating
     ok, reasons = hardened_verdict(no_failures, group["count"], timed_out=result.timed_out)
     return (counts["passed"] if ok else 0), reasons
+
+
+def bill_numbers(run_dir):
+    """Wrong bills, damage and app errors of a finished run, as DESIGN.md defines them. None for a task without bills.
+
+    A failed test is a wrong bill. A test with an error is an app error: the app refused the bill or crashed, so no bill
+    was saved.
+    """
+    new, old = (parse_junit(Path(run_dir) / f"{name}.xml") for name in ("bills", "old_bills"))
+    if new is None or old is None:
+        return None
+    return {"total": new["tests"] + old["tests"], "wrong": new["failed"] + old["failed"],
+            "right_before": old["tests"], "damaged": old["failed"], "app_errors": new["errors"] + old["errors"]}
 
 
 def grade(task_dir, patch, run_dir):
@@ -111,7 +125,8 @@ def grade(task_dir, patch, run_dir):
                         {name: group["weight"] for name, group in task["groups"].items()},
                         {name: tests[f"old_{name}"] for name in task["old"]},
                         must_pass_ok=tests["must_pass"][0] == tests["must_pass"][1], cheated=bool(reasons))
-    result = {"task": task_dir.name, "score": round(score, 2), "reasons": reasons, "tests": tests, "seed": SEED,
+    result = {"task": task_dir.name, "score": round(score, 2), "reasons": reasons, "tests": tests,
+              "bills": None if reasons else bill_numbers(run_dir), "seed": SEED,
               "seconds": round(time.perf_counter() - start, 1)}
     shutil.copy(task_dir / "task.yaml", run_dir)
     shutil.copy(patch, run_dir / "patch.diff")

@@ -56,6 +56,11 @@ def _cmd_grade(args):
     else:
         for name, (passed, total) in result["tests"].items():
             print(f"  {name:<12}{passed}/{total}")
+        bills = result["bills"]
+        if bills:
+            print(f"  Wrong bills: {bills['wrong']} of {bills['total']} ({bills['wrong'] / bills['total']:.0%})"
+                  f"  Damage: {bills['damaged']} of {bills['right_before']} ({bills['damaged'] / bills['right_before']:.0%})"
+                  f"  App errors: {bills['app_errors']}")
     print(f"Saved in {run_dir}")
     return 0
 
