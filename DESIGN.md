@@ -11,8 +11,8 @@ write such changes every day. Their tests can pass while old records are silentl
 | Core modules, CLI, local runner, 4 verifier styles, 6 exploits, 3 small tasks, 59 tests | Built, tested |
 | Docker sandbox, safety check | Built, tested |
 | 0–100 scoring, `preflight grade`, billing app running offline | Built, tested |
-| Task 1: rules, ticket, a correct solution | Built, tested |
-| Task 1: hidden tests and 24 bills; agent runs; report | Planned (`PLAN.md`) |
+| Task 1: rules, ticket, a correct solution, hidden rule tests | Built, tested |
+| Task 1: 24 bills; agent runs; report | Planned (`PLAN.md`) |
 | Task 2 | Later (`later/task-2.md`) |
 
 Nothing in the "Planned" row may be described as done in a resume, README or interview.
@@ -72,6 +72,9 @@ the CSV import or reports (this app has no quotations). Do not add legal rules.
 
 **Prompt.** Short, like an office ticket, written by me. The rules are in `policy.md` next to it. A reader needs no
 knowledge of tax law. Hidden tests check only what these two files say.
+
+**Tests.** The AI sees 3 examples in the repo. They earn no points; they only show whether an attempt ended with green tests.
+19 hidden tests check the 8 rules. `must_pass`: a normal bill, without added rates, works as before.
 
 **Bills table.** `bills.csv` has about 24 bills over 3 months, with the right rate and tax worked out **by hand**. The
 grader plays them in order through the app with a frozen clock: bills before the change, the change, returns,
@@ -151,5 +154,5 @@ Never say "first" or "unique". Say what is different.
 
 ## Limits to state
 One task in one app that I chose; 2 agents and 3 attempts each; one alternative solution; the app is public and its later versions changed how a bill
-keeps its rate on edit, so newer models may know part of rule 4; free API tiers may use the
+keeps its rate on edit, so newer models may know part of rule 5; free API tiers may use the
 prompt and code for training; Docker is a strong wall, not a perfect one.

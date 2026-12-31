@@ -129,3 +129,25 @@ Hidden tests sirf wahi check kar sakte hain jo policy.md aur prompt.md mein likh
 
 3. 398 purane tests ne kami kyun nahi pakdi?
 Purane tests naye feature se pehle likhe gaye the, isliye wo sirf purani cheezein check karte hain. Kami tab dikhti thi jab kisi product par naya rate juda ho aur phir demo script chale. Script products mita deti thi, par unke naye rates nahi, isliye naye product ko purana rate mil jaata tha. Ye haalat kisi purane test mein thi hi nahi. Seekh: saare tests pass hone ka matlab "sab sahi hai" nahi hota. Isi wajah se hum hidden tests banate hain.
+
+## Day 4 (31 Dec 2026)
+
+**Step 1: hidden aur visible tests**
+- Kiya: 8 rules ke 19 hidden tests, ek "normal bill" test jo har patch ko pass karna hi hoga, aur 3 visible examples jo AI ko repo mein dikhenge. Har rule test ke naam mein rule ka number hai.
+- Kyun: tests sirf URLs se app chalate hain, taaki alag dhang se likha sahi solution bhi pass ho. Dates aur rates alag-alag hain, taaki code mein pakki likhi date pakdi jaye.
+- Toota: ghadi rokne ka seedha tareeka is app ko tod deta hai. App load hone se pehle ghadi roki, tab chala.
+
+**Step 2: sahi solution aur khaali patch**
+- Kiya: sahi solution par sab pass: 19 rule tests, normal bill, 3 visible aur 398 purane. Bina badli app par 19 rule tests aur 3 visible fail.
+- Kyun: sahi kaam ko poore marks aur khaali patch ko 0 milna chahiye.
+- Toota: kuch nahi.
+
+**Step 3: tests ka test**
+- Kiya: sahi solution mein ek-ek karke 17 asli jaisi galtiyan daali (3 maangi gayi thi, baaki isliye ki har rule parkha jaye). Hidden tests ne 17 mein se 17 pakdi, visible examples ne sirf 5. Saboot: `runs/20261231_mistakes`.
+- Kyun: jo test galti nahi pakadta, wo bekaar hai. Pehli 3 galtiyon par app ke 398 purane tests mein se ek bhi fail nahi hua.
+- Toota: kuch nahi.
+
+**Step 4: bills ki table ke columns**
+- Kiya: 9 columns aur 24 tarah ke bills ki list banayi (`tasks/01_rule_change/README.md`), bina rate aur tax ke. Bills chalane wali script ka draft ek nakli table par chalaya: sahi solution par 24 bills sahi, asli app par 13 galat aur 11 sahi.
+- Kyun: table haath se bharni hai. Columns pehle parakh liye, taaki use dobara na bharna pade.
+- Toota: pehli list 17 mein se 10 galtiyan pakadti thi. Do tarah ke bills badle, ab 12 pakadti hai. Baaki 5 ko rule tests pakadte hain.
