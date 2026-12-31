@@ -317,3 +317,8 @@ We noticed this only after seeing the scores. If we change the checker after tha
 - Done: added the MIT licence for this project's own code, the related work (three papers, only the abstracts were read) and the limit that the hidden tests are public. The planning files now stay on the laptop only. This log, `IDEAS.md` and the comments in 8 code files were first written in Hinglish; now they are in simple English, with the same facts.
 - Why: without a licence nobody else may use the code, and a reader must see what was read and what was not.
 - Broke: step 4 had left out the report card in the new clone. It ran there now: 10 of 10 rows pass, with the same scores as in `results/20261231_report_card/second`.
+
+**Step 6: the repo is public** (1 January 2027)
+- Done: the repo is public. It was opened without a login: the pages, the chart and the test runs can be seen, the planning files cannot. A clone without a login gives 84.37 with the README's command.
+- Why: only a look without a login shows what a stranger really sees.
+- Broke: the change did not go through in the browser, so the AI assistant made it with one command after the project owner said yes. For a few seconds the pages still answered 404.
