@@ -41,3 +41,10 @@ Har step ke baad 3 lines: kya kiya, kyun, kya toota.
 3. Kya atka: GitHub login ka code baar-baar expire hua, aur CI GitHub ki queue mein ruka raha.
 4. AI ne kya galat kiya, ya kya theek karwana pada: sandbox ke pehle code mein work folder na hone par bhi container khaali folder ke saath chal jaata tha. Test ne pakda, phir theek hua. Personal files bhi pehle commit mein chali gayi thi, push se pehle hatwayi.
 5. Kya naya seekha: code 0 ka matlab "sahi jawab" nahi hota. Aur "fail closed": jaanch poori na ho, to run roko.
+
+## Day 2 (31 Dec 2026)
+
+**Step 1: score ka dhaancha**
+- Kiya: `score/rubric.py` mein do khaali functions, aur `test_rubric.py` mein 12 tests: `DESIGN.md` ke 6 hisaab, `points` ka 1, aur galat input ke 5.
+- Kyun: pehle tests, phir code. Tests hi batayenge ki score ka hisaab sahi hai.
+- Toota: kuch nahi. 12 naye tests abhi fail hain, kyunki code abhi khaali hai.
