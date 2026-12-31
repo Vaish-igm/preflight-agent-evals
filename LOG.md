@@ -234,3 +234,15 @@ We built the checker using our own solution, so it is normal that this solution 
 3. Why do we write infra_error for a rate limit or network error, and not a score of 0?
 
 Because it is not the AI's mistake. A score of 0 means the AI's work earned no marks. If we also gave 0 for a network problem, the AI would look worse than it really is, and the average score would be wrong. So we save it as infra_error with no score, and the same command can continue the attempt later.
+
+## Day 6 (31 Dec 2026)
+
+**Step 1: pilot**
+- Kiya: Gemini 3.5 Flash Lite ko task 2 baar diya. Dono baar 84.37, visible tests 3/3, 24 mein se 2 wrong bills, damage 0. Ek 60 steps ki limit par ruka, doosre ne 59 steps mein khud jama kiya. Saboot: `runs/20261231_pilot`.
+- Kyun: 6 asli attempts se pehle dekhna tha ki runner, key aur limit asli AI ke saath chalte hain.
+- Toota: kuch nahi. Dono mein wahi 5 hidden tests fail hue, sab duplicate bill ke.
+
+**Step 2 aur 3: task ka level, aur settings lock**
+- Kiya: task nahi badla, kyunki score na 0 ke paas hai na 100 ke. `configs/final_runs.json` mein models, limits aur versions likh kar pehle attempt se pehle commit kiye.
+- Kyun: settings pehle se tay hon, to result dekh kar unhe badla nahi ja sakta. Pilot 6 attempts mein nahi gina jayega.
+- Toota: kuch nahi.

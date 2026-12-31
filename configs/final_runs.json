@@ -1,0 +1,33 @@
+{
+  "task": "01_rule_change",
+  "attempts_each": 3,
+  "agents": [
+    {
+      "name": "gemini-3.5-flash-lite",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "context": 1048576
+    },
+    {
+      "name": "gemini-3.1-flash-lite",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "context": 1048576
+    }
+  ],
+  "access": "Gemini API, free tier. Google gives no fixed version behind a model name, so the date of each run counts",
+  "agent_program": "mini-swe-agent 3.1.0",
+  "library": "litellm 1.91.5",
+  "limits": {
+    "steps": 60,
+    "minutes": 45,
+    "seconds_per_command": 180
+  },
+  "grader_seed": 0,
+  "prompt_sha256": "c91647cde4ec092c79f66dd1620ee9a9e2434a9d0915144397bd820b864b33f4",
+  "policy_sha256": "f92c28fc53d80357bcc228265d65179fbd1c2b823fc045d3858982a2086e496c",
+  "image": "sha256:986c664b999dc7a8fed793ff6d9ba5fca3acbc1ba9c86620a92c4a00ecb76d6d",
+  "code": "7ee6822",
+  "order": "one at a time, the two agents in turn",
+  "command": "python -m preflight run-agent --task tasks/01_rule_change --model {model} --context 1048576 --out runs/final/{name}_{attempt}",
+  "repeat": "only an attempt that stops with infra_error, with the same command",
+  "pilot": "2 attempts of gemini-3.5-flash-lite on 31 December 2026 came before this file and are not counted"
+}
