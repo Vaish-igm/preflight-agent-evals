@@ -151,3 +151,18 @@ Purane tests naye feature se pehle likhe gaye the, isliye wo sirf purani cheezei
 - Kiya: 9 columns aur 24 tarah ke bills ki list banayi (`tasks/01_rule_change/README.md`), bina rate aur tax ke. Bills chalane wali script ka draft ek nakli table par chalaya: sahi solution par 24 bills sahi, asli app par 13 galat aur 11 sahi.
 - Kyun: table haath se bharni hai. Columns pehle parakh liye, taaki use dobara na bharna pade.
 - Toota: pehli list 17 mein se 10 galtiyan pakadti thi. Do tarah ke bills badle, ab 12 pakadti hai. Baaki 5 ko rule tests pakadte hain.
+
+**Step 5: 24 bills**
+- Kiya: 24 bills ke saare number (dates, amounts, rates, tax) project owner ne diye. AI ne unhe `bills.csv` mein bina badle likha, aur har line rules se khud bhi nikaali: 24 mein se 24 same. Products jodne ki date (1 June) AI ne rakhi, kyunki wo di nahi gayi thi.
+- Kyun: ye table hi sahi jawab hai. Isme ek galti ho, to sahi solution bhi fail ho jayega.
+- Toota: kuch nahi.
+
+**Step 6: bills chalana**
+- Kiya: `test_bills.py` table ko line by line app ke URLs se chalata hai. Asli app 11 bills sahi karti hai (purana kaam) aur 13 galat (naya kaam, inke points hain). `preflight grade` ab wrong bills, damage aur app errors alag-alag dikhata hai.
+- Kyun: tests hare hon par bills galat, yahi is project ka sawaal hai. App error alag isliye, ki crash dikh jaata hai, par galat tax chup rehta hai.
+- Toota: AI agar visible example badal deta, to grader pakadta nahi tha. Pehle test likha jo fail hua, phir theek kiya.
+
+**Step 7: sahi solution par bills**
+- Kiya: sahi solution ko 100 mile aur 0 wrong bills. Khaali patch ko 0 mila: 24 mein se 13 wrong bills (54%), damage 0. Saboot: `runs/20261231_grade_reference` aur `runs/20261231_grade_empty`.
+- Kyun: grader par bharosa tabhi, jab sahi kaam ko poore aur khaali kaam ko 0 marks mile.
+- Toota: kuch nahi.
