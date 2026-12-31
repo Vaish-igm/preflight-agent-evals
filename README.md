@@ -8,8 +8,9 @@ Preflight runs a library of cheating "solutions" against each environment's veri
 many get through, hardens the verifier, and checks that correct solutions still pass.
 
 > Status: **v0.1 foundation.** Core scoring, hardening, false-positive and RL-maths modules, a local
-> runner, four verifier styles, six exploits and three synthetic tasks, a Docker sandbox and a safety check, with tests and profiling.
-> Planned next (see `PLAN.md`): 0-100 graders, one realistic task in a real billing app, and
+> runner, four verifier styles, six exploits and three synthetic tasks, a Docker sandbox, a safety check and a 0-100
+> grader (`preflight grade`), with tests and profiling.
+> Planned next (see `PLAN.md`): one realistic task in a real billing app, and
 > agent runs that count how many old and new records are silently wrong.
 
 ## Quickstart
@@ -20,6 +21,8 @@ pip install -e ".[dev]"
 make test                                              # or: python -m pytest -q
 python -m preflight check --config configs/default.json
 python -m preflight audit --config configs/default.json --out runs/latest
+docker build -t preflight-sandbox docker               # once; the grader runs its tests in Docker
+python -m preflight grade --task tasks/00_square --patch tasks/00_square/report_card/reference.patch
 bash scripts/run_preflight.sh                          # Windows: scripts\run_preflight.ps1
 ```
 
@@ -45,15 +48,19 @@ false-positive rate on verified-correct alternative solutions.
 ```
 src/preflight/
   score/exploitability.py   exploitable-task rate, bootstrap CI, paired bootstrap, exploit kinds
+  score/rubric.py           0-100 score: how much new work is right, times how much old behaviour still works
   harden/checks.py          JUnit parsing (fail closed), hashes, forbidden files, hardened verdict
   fp/false_positive.py      differential check + false-positive rate
   train/rl_math.py          GRPO advantages, PPO clipped objective, KL
   runner.py                 naive vs hardened runs, subprocess + timeout (asyncio)
   sandbox.py                one command in a new, locked-down Docker container
   safety.py                 no internet, keys or hidden tests in the container before an AI run
+  grade.py                  one patch in, one score out: sandbox, hidden tests, cheating checks, saved run
   harnesses.py              exit_code, stdout, structured_naive, hardened
   exploits.py, tasks.py     cheating solutions, synthetic tasks
-  audit.py, cli.py          audit loop + summary, `preflight check|audit`
+  audit.py, cli.py          audit loop + summary, `preflight check|audit|grade`
+tasks/00_square                   a tiny task that tests the grader itself
+tasks/01_rule_change              the billing app for the first real task (task not written yet)
 tests/{unit,reward_hacking,verifier_consistency,sandbox_safety}
 benchmarks/profile_preflight.py   latency p50/p95, throughput, memory, cProfile
 ```
@@ -69,6 +76,8 @@ benchmarks/profile_preflight.py   latency p50/p95, throughput, memory, cProfile
 
 - The local runner is **not a security sandbox**; it only runs the bundled synthetic tasks.
   Untrusted code must run in the Docker sandbox (`sandbox.py`).
+- `preflight grade` can still be fooled by code that attacks the grader itself: it runs in the same process as pytest, so
+  it can write a false test report (`IDEAS.md`).
 - Synthetic tasks are tiny; results on realistic tasks are planned.
 - Rule-based exploits cover known tricks only.
 

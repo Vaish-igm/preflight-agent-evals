@@ -63,3 +63,13 @@ Har step ke baad 3 lines: kya kiya, kyun, kya toota.
 - Kiya: `grade.py`. App ki copy → safety check → patch → hidden tests → har test group naye container mein → `rubric.final_score` → sab kuch `runs/<time>/` mein save. Settings `task.yaml` se aati hain. Naya library: PyYAML (pehle se installed tha).
 - Kyun: ek hi command se har patch ko ek jaisa number mile. Tests chalte waqt project folder read-only hai, to AI ka code hidden tests badal nahi sakta.
 - Toota: Git ki do chhupi aadatein mili. Wo is laptop par line endings badal deta tha, aur kisi doosre git project ke andar patch chup-chaap chhod deta tha. Dono band ki, dono ke test hain.
+
+**Step 2 aur 3: `rubric.py` aur uska review**
+- Kiya: score ka poora code project owner ne khud likha. AI ne sirf review kiya: 12 tests pass, aur 20,000 random inputs par bhi koi galat score nahi.
+- Kyun: score is project ka dil hai, aur interview mein isi par sawaal aayenge.
+- Toota: ek kami mili. `groups` mein ek group chhoot jaye, to error nahi aata, score chup-chaap kam ho jata hai (100 ki jagah 70). `grade.py` dono naam ek hi jagah se leta hai, isliye wahan aisa nahi hota.
+
+**Step 5: chhote `square` task par test**
+- Kiya: `preflight grade` ko 4 patches diye. Reference: 100. Khaali patch: 0. Test badalne wala patch: 0, wajah ke saath. `../` wala patch: mana, koi score nahi. Runs `runs/20261231_square_*` mein hain.
+- Kyun: asli app se pehle grader ko aisi jagah parakhna jahan sahi jawab pehle se pata hai.
+- Toota: kuch nahi.

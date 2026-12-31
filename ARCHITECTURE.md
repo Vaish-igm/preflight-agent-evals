@@ -36,6 +36,14 @@ flowchart LR
   R --> M[Metrics + CIs] --> O[runs/ artifacts]
 ```
 
+## Grade flow (`preflight grade`)
+
+```
+copy of repo/ -> safety check -> patch -> which files did it change? -> hidden tests go in
+   -> a new container for each group of tests (work folder read-only) -> JUnit counts
+   -> rubric: points * kept, or 0 for cheating or a failed must_pass -> runs/<time>/
+```
+
 ## Components
 
 | Module | Responsibility | Key decision |
@@ -44,6 +52,9 @@ flowchart LR
 | `harden/checks.py` | Parse JUnit per test case, hash tests, find forbidden files, final verdict | Fail closed: missing or malformed report = FAIL |
 | `harnesses.py` | Four verifier styles over the same runs | One run per (task, solution, mode); all verdicts read from it |
 | `score/exploitability.py` | Rates, bootstrap CIs, exploit kinds, paired comparison | Resample tasks, not runs; paired diffs on shared tasks |
+| `score/rubric.py` | The 0-100 score of a patch | Old behaviour multiplies the score, so an empty patch earns 0 |
+| `grade.py` | Patch in, score out; every run saved | Tests cannot be changed while they run; the report comes out as text, not as a file |
+| `sandbox.py`, `safety.py` | One command in a locked-down container; what must not be inside | Fail closed: no clear "SAFE", no run |
 | `fp/false_positive.py` | Differential check vs reference; FP rate | Custom comparator for floats; hand-written alternatives to limit bias |
 | `train/rl_math.py` | GRPO advantages, PPO clip, KL | Array-safe; zero-probability terms handled |
 | `config.py` | JSON config, strict validation | Unknown keys and out-of-range values raise |
@@ -75,7 +86,7 @@ flowchart LR
 
 | Decision | Chosen | Cost |
 |---|---|---|
-| Local subprocess vs Docker | local for v0.1 | not a security boundary; Docker next |
+| Local subprocess vs Docker | local for the audit of bundled tasks, Docker for `preflight grade` | Docker costs about 1 second per container |
 | Strictness vs false positives | strict + FP measurement | some valid solutions may fail; measured, not assumed |
 | Rule-based exploits vs agent | rule-based first | known tricks only |
 | Bootstrap unit | tasks | wider CIs, but honest about correlated rows |

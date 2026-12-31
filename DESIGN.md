@@ -10,7 +10,8 @@ write such changes every day. Their tests can pass while old records are silentl
 |---|---|
 | Core modules, CLI, local runner, 4 verifier styles, 6 exploits, 3 small tasks, 59 tests | Built, tested |
 | Docker sandbox, safety check | Built, tested |
-| 0–100 scoring, Task 1, agent runs, report | Planned (`PLAN.md`) |
+| 0–100 scoring, `preflight grade`, billing app running offline | Built, tested |
+| Task 1, agent runs, report | Planned (`PLAN.md`) |
 | Task 2 | Later (`later/task-2.md`) |
 
 Nothing in the "Planned" row may be described as done in a resume, README or interview.
@@ -36,7 +37,8 @@ If a part does not help one of the four rows above, it does not go in.
 
 ## Task 1: Change the rule, keep the past
 **App.** Simple Invoicing (`github.com/nikhilb2/simple-invoicing-free-gst-billing-software`, MIT), backend only, commit
-`75ce5d28aa8c02ce35c4ba54d4f9384ac0db1a4d` (29 July 2026): about 16,000 lines of Python, 371 test functions.
+`75ce5d28aa8c02ce35c4ba54d4f9384ac0db1a4d` (29 July 2026): about 16,000 lines of Python, 371 test functions
+(398 tests when they run; all pass offline, see `tasks/01_rule_change/README.md`).
 
 **What that version does today** (from reading the code; confirm with small tests on Day 3):
 

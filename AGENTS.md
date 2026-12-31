@@ -50,11 +50,12 @@ report.
 
 ## Repo layout
 ```
-src/preflight/   score/ harden/ runner.py cli.py sandbox.py safety.py ...   (run_agent.py: to be built)
+src/preflight/   score/ harden/ runner.py cli.py sandbox.py safety.py grade.py ...   (run_agent.py: to be built)
                  fp/ train/ audit.py                    (kept from v0.1, not in this plan)
 docker/          Dockerfile of the sandbox image
 days/ later/     one file per day; Task 2 for later (only on my computer, not in git)
-tasks/           one folder per task: task.yaml, prompt.md, policy.md, repo/, tests/, report_card/, README.md (to be built)
+tasks/           one folder per task: task.yaml, prompt.md, policy.md, repo/, tests/, report_card/, README.md
+                 00_square tests the grader itself; 01_rule_change has only the app so far
 tests/           unit/ reward_hacking/ verifier_consistency/ sandbox_safety/
 scripts/         run_preflight.sh / run_preflight.ps1
 configs/ docs/   default.json, RESULTS.md, archive/
@@ -63,4 +64,5 @@ results/         final AI runs, used by docs/RESULTS.md (to be built)
 
 ## Commands
 - Tests: `python -m pytest -q`
+- Grade one patch: `python -m preflight grade --task <folder> --patch <file>`
 - Full preflight: `bash scripts/run_preflight.sh` (Windows: `scripts\run_preflight.ps1`)
