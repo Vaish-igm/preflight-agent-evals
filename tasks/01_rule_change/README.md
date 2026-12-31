@@ -67,31 +67,32 @@ happens_on,what,bill,from_bill,product,date,amount,rate,tax
 | `amount` | The amount without tax |
 | `rate`, `tax` | The right rate and tax, worked out by hand. A product or rate line has only its rate |
 
-The 24 bills to cover, in this order. P is a product whose rate changes, Q is one whose rate never changes.
+The 24 lines to work out, in this order: 19 bills and 5 edits. P is a product whose rate changes, Q is one whose rate never
+changes.
 
-| No. | Bill | Rule |
+| Bill | What happens | Rule |
 |---|---|---|
-| 1, 2 | Sale of P, purchase of P | 3 |
-| 3 | Sale of Q | 3 |
-| 4 | Sale of P on the last day before the first start date | 2 |
+| B1, B2 | Sale of P, purchase of P | 3 |
+| B3 | Sale of Q | 3 |
+| B4 | Sale of P on the last day before the first start date | 2 |
 | | **P gets a new rate (first change)** | 1 |
-| 5, 6, 7 | On the start date itself: sale of P. Some days later: sale of P, purchase of P | 2 |
-| 8 | Sale of P, made now, with a bill date before the start date | 2 |
-| 9 | Edit of bill 1: saved again, nothing changed | 5 |
-| 10, 11 | Edit of bill 4: its date moves past the start date. Edit of bill 6: its date moves to before the start date | 5 |
-| 12, 13 | Duplicate of bill 1, duplicate of bill 3 | 6 |
-| 14 | Return of bill 8 | 7 |
-| 15, 16 | Two sales of P. The rate of the second change will start on or before their dates, but it is not added yet | 4 |
+| B5, B6, B7 | Sale of P on the start date itself. Some days later: sale of P, purchase of P | 2 |
+| B8 | Sale of P, made now, with a bill date before the start date | 2 |
+| B1 | Edit: saved again, nothing changed | 5 |
+| B4, B6 | Edit of B4: its date moves past the start date. Edit of B6: its date moves to before the start date | 5 |
+| B9, B10 | Duplicate of B1, duplicate of B3 | 6 |
+| R1 | Return of B8 | 7 |
+| B11, B12 | Two sales of P. The rate of the second change starts on or before their dates, but it is not added yet | 4 |
 | | **P gets a new rate (second change), added late: its start date is already past** | 1 |
-| 17 | Edit of bill 15: saved again, nothing changed | 5 |
-| 18 | Return of bill 16 | 7 |
-| 19, 20 | Sale of P today. Sale of P, made now, with a bill date between the two start dates | 2, 8 |
-| 21 | Duplicate of bill 1 again | 6 |
-| 22 | Edit of bill 2: another amount | 5 |
+| B11 | Edit: saved again, nothing changed | 5 |
+| R2 | Return of B12 | 7 |
+| B13, B14 | Sale of P today. Sale of P, made now, with a bill date between the two start dates | 2, 8 |
+| B15 | Duplicate of B1 again | 6 |
+| B2 | Edit: another amount | 5 |
 | | **P gets another rate with the same start date as the second change** | 1 |
-| 23 | Sale of P today | 1 |
+| B16 | Sale of P today | 1 |
 | | **The old single rate of P is changed in the old way** | 3 |
-| 24 | Sale of P, made now, with a bill date before the first start date | 3 |
+| B17 | Sale of P, made now, with a bill date before the first start date | 3 |
 
 ## The correct solution
 `report_card/reference.patch` changes 6 files (112 lines added, 50 removed):
