@@ -212,3 +212,8 @@ The AI could write code that only passes those tests, for example by fixing the 
 - Kiya: tests ke har group ke saath ek "canary" test joda, jo hamesha fail hona chahiye. Fail na ho, to score 0. Report card dobara chalaya: 10 mein se 10 rows paas, `expected.json` waisa hi. Dono tables `docs/RESULTS.md` mein hain.
 - Kyun: "sab pass" wali report par tabhi bharosa, jab pata ho ki galat test sach mein fail hota hai. Imaandaar patches ka ek bhi number nahi badla. Teen cheats ab regression tests hain: tests band karna, settings file, aur nakli report.
 - Toota: mera ek naya test pehle galat wajah se paas ho raha tha (us cheat mein `solve` function hi nahi tha). Theek kiya. Had: jo patch canary ko jaanta ho, wo ab bhi 100 le jaata hai (`DESIGN.md`, "Limits to state").
+
+**Step 6: `checks.py` samajhna**
+- Kiya: AI ne file ka har check samjhaya: kaun sa check kaun sa cheat rokta hai. Phir project owner ne apne shabdon mein wapas samjhaya, aur samajh sahi nikli.
+- Kyun: jo checker khud samajh na aaye, uske score par bharosa nahi kiya ja sakta.
+- Toota: kuch nahi.
