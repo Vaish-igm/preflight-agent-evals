@@ -49,17 +49,22 @@ If a part does not help one of the four rows above, it does not go in.
 | Duplicate an old bill | Copies the old rate into a bill dated today | New bill gets an old rate | `api/routes/invoices.py`, `duplicate_invoice` |
 | Return (credit note) | Uses the rate saved on the original bill | Correct; must not break | `services/credit_note.py`, `create_credit_note` |
 
-**Rules** (starting point; my own `policy.md` is final):
-1. A product can have many tax rates, each with a start date.
-2. The date on the bill decides the rate.
-3. Adding a rate never changes a saved bill.
-4. Editing a bill uses that bill's own date, not today's rate.
-5. A duplicate is a new bill with today's date.
-6. A return uses the rate saved on the original bill.
-7. This must work for any date and any rate.
+**Rules** (short form; my own `tasks/01_rule_change/policy.md` is final):
+1. A product can have many tax rates, each with a start date. The same start date again replaces that rate. Only 0 to 100
+   is allowed.
+2. The date on the bill decides the rate: the one with the latest start date that is not after the bill date.
+3. The product's old single rate counts before the first start date. Changing it in the old way affects only those dates.
+4. Adding a rate never changes a saved bill.
+5. Editing a bill uses that bill's own date, not today's, even if the rate was added after the bill was saved.
+6. A duplicate is a new bill with today's date and today's rate. Price, discount and stock work as before.
+7. A return (credit note) uses the rate saved on the original bill.
+8. This must work for any date, any rate and more than one change, for sales bills and purchase bills.
+
+The one new URL is `POST /api/products/{product_id}/gst-rates` with `gst_rate` and `start_date`.
 
 These are simple business rules, not the tax law of any country. The hard part is not the rule. It is finding every place
-in the code that uses the rate. Out of scope: part payments, upgrading an old database file.
+in the code that uses the rate. Out of scope: part payments, upgrading an old database file, changes to the screens,
+seeing or removing added rates.
 
 **If the pilot is too easy** (every score near 100): give fewer hints in the prompt or cover one more place, such as
 the CSV import or reports (this app has no quotations). Do not add legal rules.
