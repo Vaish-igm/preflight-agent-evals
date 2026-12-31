@@ -1,6 +1,6 @@
 # Preflight — design
 
-**One line:** realistic coding tasks for AI agents, made by hand, with graders I test before I trust.
+**One line:** realistic coding tasks for AI agents, with graders I test before I trust.
 
 **Real problem:** when a rule changes, software must use it for new records and leave old records alone. AI agents
 write such changes every day. Their tests can pass while old records are silently wrong. This project measures that.
@@ -18,12 +18,10 @@ write such changes every day. Their tests can pass while old records are silentl
 | Task 1: report (`docs/REPORT.md`) | Done |
 | Task 2 | Later |
 
-Nothing in the "Later" row may be described as done in a resume, README or interview.
-
 ## What is in, and why
 | Part | Why it is here |
 |---|---|
-| 1 deep hand-made task in a real app (a second one later) | The job is to create a few realistic tasks |
+| 1 deep task in a real app (a second one later) | The job is to create a few realistic tasks |
 | A grader that gives 0–100 | A task is a prompt plus a grader with a numerical score |
 | A report card for the grader | A score is useless if a cheat can get it or a good solution loses it |
 | 2 agents, 3 attempts each, a label with evidence for every attempt | The job is to find weaknesses of the latest models |
@@ -151,13 +149,16 @@ I write the expected score before the first run. If a row fails, I fix the grade
 - I read a summary of every attempt, not every full transcript. AI tools helped to write the summaries and the labels, and
   checked each label against the transcript. I made the final decisions.
 
-## Related work (cite only what I have read)
-| Work | What it does | Difference |
-|---|---|---|
-| Production Engineering Benchmark, arXiv 2612.37838 | 41 tasks; moves production forward before grading | Same idea, tiny scale, one hand-made rule change |
-| Rewriting the Past, arXiv 2612.04685 | One agent adds 10 dated rules to a US benefits model; no past result was damaged | A business app with saved bills, edits, duplicates, returns |
-| SpecBench, arXiv 2605.21384 | 30 tasks; gap between visible and hidden tests | I count wrong records |
-| What Makes a Good Terminal-Agent Benchmark Task, arXiv 2604.28093 | Guide for task authors | I follow it |
+## Related work
+I have read the abstracts, not the full papers yet.
+
+- Rewriting the Past, arXiv 2612.04685: an AI agent made ten dated rule changes in a US benefits model and never damaged
+  earlier months. My result is similar: no old bill was damaged in the four working attempts. The mistakes were in duplicate
+  bills, a path that skipped the dated rates.
+- Production Engineering Benchmark, arXiv 2612.37838: 41 tasks, moves the system forward in time before grading. I use the
+  same idea at a small scale, with 24 bills over three months.
+- SpecBench, arXiv 2605.21384: 30 tasks, measures the gap between visible and hidden tests. I count wrong bills in attempts
+  that passed every visible test.
 
 Never say "first" or "unique". Say what is different.
 
@@ -166,6 +167,9 @@ One task in one app that I chose; 2 small models and 3 attempts each; at most 60
 the 6; one alternative solution; the app is public and its later versions changed how a bill
 keeps its rate on edit, so newer models may know part of rule 5; free API tiers may use the
 prompt and code for training; Docker is a strong wall, not a perfect one.
+
+**The hidden tests are public.** They are in this repo, together with two correct solutions, so newer AI models may already
+know them. The 6 attempts were made before the repo was public.
 
 **The grader can still be fooled.** The app's code and the tests run in the same process. The canary catches patches that
 switch all tests off or fake the whole report. A patch written against this grader can leave the canary alone and fake the

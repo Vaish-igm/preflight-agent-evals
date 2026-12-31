@@ -71,9 +71,14 @@ Score: 84.37 / 100  (task 01_rule_change)
   behave.
 - An attempt ends after 60 steps. This stopped 3 of the 6 attempts.
 - One hidden test asks for something that the policy does not say clearly.
+- The hidden tests are public in this repo, so newer AI models may already know them.
 - The grader can still be fooled by a patch that is written against it, because the app and the tests run in the same process.
 
 [DESIGN.md](DESIGN.md) explains each of them under "Limits to state".
+
+## Related work
+
+[DESIGN.md](DESIGN.md#related-work) compares this project with three papers. I have read their abstracts, not the full papers yet.
 
 ## How AI tools were used
 
@@ -99,6 +104,8 @@ The last command lets an AI try the task. It needs your own key in the environme
 
 ## Licence
 
+This project is under the [MIT licence](LICENSE).
+
 The app in `tasks/01_rule_change/repo` is
-[Simple Invoicing](https://github.com/nikhilb2/simple-invoicing-free-gst-billing-software) by its contributors, under the MIT
-licence ([its text](tasks/01_rule_change/repo/LICENSE)). The patches in this repo change that app.
+[Simple Invoicing](https://github.com/nikhilb2/simple-invoicing-free-gst-billing-software) by its contributors. It keeps its own
+MIT licence ([its text](tasks/01_rule_change/repo/LICENSE)). The patches in this repo change that app.

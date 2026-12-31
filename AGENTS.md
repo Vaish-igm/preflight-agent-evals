@@ -5,11 +5,11 @@ One realistic coding task for AI agents, in a real billing app: a short prompt, 
 I trust the grader, I test it with correct, partial and cheating solutions (report card). Then two agents try the task and I
 study where they fail. A second task comes later (`later/task-2.md`).
 
-Read `DESIGN.md` for the design and `PLAN.md` for progress. Work only on the day I name.
+Read `DESIGN.md` for the design. Work only on the day I name.
 
 ## How to run a day
 I give you one file from `days/` and say "start". Follow the "Rules for the AI" at the top of it. Before you start,
-check in `PLAN.md` that the day before is ticked. If it is not, tell me and stop.
+check that the day before is finished. If it is not, tell me and stop.
 
 ## Permissions for every day file
 These rules replace the stop-after-each-step rule in the day files. Work through all of the day's steps without waiting for
@@ -23,12 +23,9 @@ Stop and ask me only for:
 - removing or weakening a test, force push, or making the repo public
 - the same error twice
 
-After each step, write 3 simple Hinglish lines in `LOG.md`: what you did, why, and what broke.
+After each step, write 3 simple English lines in `LOG.md`: what you did, why, and what broke.
 At the end, show the test results, say honestly which "Done when" boxes are true, explain the day's work simply, and ask me
 3 "why" questions.
-
-## Who I am
-I am a beginner in ML. Explain every change in simple words (Hinglish is fine), in 3–5 lines, after each step.
 
 ## Hard rules
 - **Simplest thing that works.** Fewer files, fewer functions, no extra features. If you want to add something that is not in
@@ -58,7 +55,7 @@ tasks/           one folder per task: task.yaml, prompt.md, policy.md, repo/, te
                  00_square tests the grader itself; 01_rule_change is the first real task
 tests/           unit/ reward_hacking/ verifier_consistency/ sandbox_safety/
 scripts/         run_preflight.sh / run_preflight.ps1, make_results.py
-configs/ docs/   default.json, final_runs.json, RESULTS.md, attempts.svg, archive/
+configs/ docs/   default.json, final_runs.json, RESULTS.md, REPORT.md, attempts.svg
 results/         final runs, used by docs/RESULTS.md: the report card and the 6 AI attempts
 failures.csv     my label and one line of evidence for each AI attempt
 ```

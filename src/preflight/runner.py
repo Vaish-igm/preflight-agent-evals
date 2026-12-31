@@ -7,7 +7,7 @@ Two modes:
             OUTSIDE the folder the solution runs in.
 
 Local subprocess runner for the bundled synthetic tasks. It is not a security
-sandbox; untrusted code must run in the Docker sandbox (see PLAN.md).
+sandbox; untrusted code must run in the Docker sandbox (sandbox.py).
 """
 import asyncio
 import os

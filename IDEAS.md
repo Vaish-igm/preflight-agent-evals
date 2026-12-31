@@ -1,6 +1,6 @@
 # Ideas
 
-Naye ideas yahan likho, `PLAN.md` mein nahi. Inpe kaam 7 din ke baad.
+Naye ideas yahan likho. Inpe kaam 7 din ke baad.
 
 - **App aur hidden tests alag process mein.** Canary test (Day 5) un cheats ko pakadta hai jo saare tests band karte hain ya
   nakli report likhte hain. Par jo patch canary ko jaanta ho, wo use chhod kar baaki sab nakli kar sakta hai
