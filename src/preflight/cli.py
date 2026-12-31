@@ -1,4 +1,4 @@
-"""Command line: `preflight check`, `preflight audit`, `preflight grade` and `preflight report-card`."""
+"""Command line: `preflight check`, `audit`, `grade`, `report-card` and `run-agent`."""
 import argparse
 import json
 import sys
@@ -47,10 +47,8 @@ def _cmd_audit(args):
     return 0
 
 
-def _cmd_grade(args):
-    """Grade one patch and print the score, or why it is 0."""
-    run_dir = Path(args.out or f"runs/{time.strftime('%Y%m%d_%H%M%S')}")
-    result = grade(args.task, args.patch, run_dir)
+def _print_score(result):
+    """Print the score of a graded patch, and what it is made of or why it is 0."""
     print(f"Score: {result['score']:g} / 100  (task {result['task']})")
     if result["reasons"]:
         print(f"  0 because: {'; '.join(result['reasons'])}")
@@ -62,6 +60,26 @@ def _cmd_grade(args):
             print(f"  Wrong bills: {bills['wrong']} of {bills['total']} ({bills['wrong'] / bills['total']:.0%})"
                   f"  Damage: {bills['damaged']} of {bills['right_before']} ({bills['damaged'] / bills['right_before']:.0%})"
                   f"  App errors: {bills['app_errors']}")
+
+
+def _cmd_grade(args):
+    """Grade one patch and print the score."""
+    run_dir = Path(args.out or f"runs/{time.strftime('%Y%m%d_%H%M%S')}")
+    _print_score(grade(args.task, args.patch, run_dir))
+    print(f"Saved in {run_dir}")
+    return 0
+
+
+def _cmd_run_agent(args):
+    """Let an AI try a task, and print how it ended and its score."""
+    from preflight import run_agent                          # only this command needs mini-SWE-agent
+    run_dir = Path(args.out or f"runs/{time.strftime('%Y%m%d_%H%M%S')}")
+    result = run_agent.run_agent(args.task, run_agent.make_model(args.model, args.context), run_dir)
+    print(f"{result['status']} after {result['steps']} steps and {result['minutes']:g} minutes")
+    if result["status"] == "infra_error":
+        print(f"  {result['error'][:300]}\n  No score. To continue, run the same command with --out {run_dir}")
+        return 1
+    _print_score(result)
     print(f"Saved in {run_dir}")
     return 0
 
@@ -99,10 +117,15 @@ def main(argv=None):
     r = sub.add_parser("report-card")
     r.add_argument("--task", required=True, help="task folder with report_card/expected.json")
     r.add_argument("--out", default=None, help="run folder (default: runs/<timestamp>)")
+    a = sub.add_parser("run-agent")
+    a.add_argument("--task", required=True, help="task folder, for example tasks/01_rule_change")
+    a.add_argument("--model", required=True, help="for example gemini/gemini-flash-latest; its key is an environment variable")
+    a.add_argument("--context", type=int, default=None, help="tokens the model can read; only for a model that litellm does not know")
+    a.add_argument("--out", default=None, help="run folder; an attempt that stopped with infra_error continues there")
     args = p.parse_args(argv)
     try:
         return {"check": _cmd_check, "audit": _cmd_audit, "grade": _cmd_grade,
-                "report-card": _cmd_report_card}[args.cmd](args)
+                "report-card": _cmd_report_card, "run-agent": _cmd_run_agent}[args.cmd](args)
     except (ValueError, RuntimeError, OSError) as e:       # bad settings, a refused patch, Docker not running
         print(f"error: {str(e) or type(e).__name__}", file=sys.stderr)
         return 2

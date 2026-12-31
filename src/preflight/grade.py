@@ -54,7 +54,7 @@ def file_hashes(folder):
     return {Path(p).relative_to(folder).as_posix(): fingerprint for p, fingerprint in hashes.items()}
 
 
-def _inside(path, places):
+def inside(path, places):
     """Is this path one of the places (files or folders), or inside one of them?"""
     return any(PurePosixPath(path).is_relative_to(place) for place in places)
 
@@ -66,8 +66,8 @@ def check_patch(work, before, task):
     forbidden = {Path(p).relative_to(work).as_posix() for p in forbidden_files(work)}
     groups = [*task["groups"].values(), *task["old"].values()]              # new tests can be visible to the AI too
     tests = [PurePosixPath(task["folder"], word) for group in groups for word in group["tests"].split()]
-    found = {"files outside the allowed folders": [p for p in changed if not _inside(p, task["allowed"])],
-             "test files changed": [p for p in changed if _inside(p, tests)],
+    found = {"files outside the allowed folders": [p for p in changed if not inside(p, task["allowed"])],
+             "test files changed": [p for p in changed if inside(p, tests)],
              "forbidden files": [p for p in changed if p in forbidden]}
     return [f"{what}: {', '.join(paths)}" for what, paths in found.items() if paths]
 

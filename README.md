@@ -17,7 +17,7 @@ many get through, hardens the verifier, and checks that correct solutions still 
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e ".[dev]"                                # with the AI runner: ".[dev,agent]"
 make test                                              # or: python -m pytest -q
 python -m preflight check --config configs/default.json
 python -m preflight audit --config configs/default.json --out runs/latest
@@ -57,9 +57,10 @@ src/preflight/
   safety.py                 no internet, keys or hidden tests in the container before an AI run
   grade.py                  one patch in, one score out: sandbox, hidden tests, cheating checks, saved run
   report_card.py            tests the grader: every patch in report_card/ must get its expected score
+  run_agent.py              one attempt of an AI agent (mini-SWE-agent) in the locked container, then its grade
   harnesses.py              exit_code, stdout, structured_naive, hardened
   exploits.py, tasks.py     cheating solutions, synthetic tasks
-  audit.py, cli.py          audit loop + summary, `preflight check|audit|grade|report-card`
+  audit.py, cli.py          audit loop + summary, `preflight check|audit|grade|report-card|run-agent`
 tasks/00_square                   a tiny task that tests the grader itself
 tasks/01_rule_change              the first real task: ticket, rules, billing app, a correct solution, hidden tests, 24 bills
 tests/{unit,reward_hacking,verifier_consistency,sandbox_safety}

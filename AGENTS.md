@@ -50,7 +50,7 @@ report.
 
 ## Repo layout
 ```
-src/preflight/   score/ harden/ runner.py cli.py sandbox.py safety.py grade.py ...   (run_agent.py: to be built)
+src/preflight/   score/ harden/ runner.py cli.py sandbox.py safety.py grade.py report_card.py run_agent.py ...
                  fp/ train/ audit.py                    (kept from v0.1, not in this plan)
 docker/          Dockerfile of the sandbox image
 days/ later/     one file per day; Task 2 for later (only on my computer, not in git)
@@ -66,4 +66,8 @@ results/         final AI runs, used by docs/RESULTS.md (to be built)
 - Tests: `python -m pytest -q`
 - Grade one patch: `python -m preflight grade --task <folder> --patch <file>`
 - Test the grader of a task: `python -m preflight report-card --task <folder>`
+- One attempt of an AI: `python -m preflight run-agent --task <folder> --model <name> --out runs/<name>`. If it stops with
+  `infra_error`, the same command continues it.
+- The AI runner and its tests need `pip install -e ".[agent]"`. On my laptop this is installed in `~/preflight-venv`, outside
+  OneDrive, so use `~/preflight-venv/Scripts/python` there. With another Python the runner's tests are skipped.
 - Full preflight: `bash scripts/run_preflight.sh` (Windows: `scripts\run_preflight.ps1`)

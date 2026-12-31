@@ -12,6 +12,7 @@ write such changes every day. Their tests can pass while old records are silentl
 | Docker sandbox, safety check | Built, tested |
 | 0–100 scoring, `preflight grade`, billing app running offline | Built, tested |
 | Task 1: rules, ticket, a correct solution, hidden tests, 24 bills | Built, tested |
+| `preflight report-card`; the AI runner, tried only with a fake model so far | Built, tested |
 | Task 1: report card, agent runs, report | Planned (`PLAN.md`) |
 | Task 2 | Later (`later/task-2.md`) |
 

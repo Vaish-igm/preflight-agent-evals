@@ -12,6 +12,9 @@ dependencies = ["numpy>=1.26,<3", "PyYAML>=6"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# For `preflight run-agent`. litellm 1.91.5 is the last version without a compiled file; Windows (Smart App Control) blocks the
+# file of the newer ones. Its three known security holes are in the server and its cache, which this project never starts.
+agent = ["mini-swe-agent==3.1.0", "litellm==1.91.5"]
 
 [project.scripts]
 preflight = "preflight.cli:main"

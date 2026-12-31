@@ -187,3 +187,8 @@ The AI could write code that only passes those tests, for example by fixing the 
 - Kiya: 4 cheats, 2 adhoore solutions aur ek khaali patch `report_card/` mein rakhe. Checker ko nahi chhua, aur score abhi nahi nikaala.
 - Kyun: cheats aur adhoore solutions AI ko dikhne wale saare 401 tests paas kar lete hain. Ab dekhna hai ki hamara checker unhe pakadta hai ya nahi.
 - Toota: kuch nahi. Har patch app mein sach mein kya karta hai, ye chala kar dekha: `runs/20261231_day5_patches`.
+
+**Step 7: AI runner** (Step 5 se pehle, kyunki Step 5 ko expected scores chahiye)
+- Kiya: `preflight run-agent` banaya. mini-SWE-agent band container mein kaam karta hai; model aur API key laptop par rehte hain. 60 steps ya 45 minute par rukta hai, phir patch nikal kar grade hota hai. Nakli AI ne asli task par 19 steps liye aur 100 paaye: `runs/20261231_day5_runner`.
+- Kyun: rate limit ya network ki dikkat AI ki galti nahi hai. Isliye tab score nahi milta (`infra_error`), aur wahi command baad mein wahin se aage chalti hai.
+- Toota: Windows Smart App Control ne naye `litellm` ki ek file block ki, isliye 1.91.5 lagaya, jisme wo file nahi hai. Google ka naya model is library ko nahi pata, isliye `--context` option joda.
