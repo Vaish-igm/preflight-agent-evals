@@ -119,3 +119,13 @@ Some tests pass one time and fail the next time. Then we cannot trust the score.
 - Kiya: is push par CI pehli baar fail hua, usi code par dobara chalaya to 116 pass.
 - Kyun: laal nishaan ko bina wajah jaane chhodna theek nahi.
 - Toota: GitHub par sandbox image ek baar nahi bani. Docker ka message hamara test-setup chhupa raha tha, isliye pakki wajah nahi pata. Ab message dikhega.
+
+
+1. Return mein saved rate kyun?
+Return ka matlab hai wahi paisa wapas karna jo customer ne diya tha. ₹1000 ka bill 10% par bana, to customer ne ₹1100 diye. Baad mein rate 20% ho gaya. Aaj ka rate lagayein to ₹1200 wapas karne padenge, yaani ₹100 zyada. Isliye wahi rate lagta hai jo bill par save hua tha.
+
+2. Galat product id ka hidden test kyun nahi?
+Hidden tests sirf wahi check kar sakte hain jo policy.md aur prompt.md mein likha hai, aur galat product id ki baat unme nahi hai. Koi AI saare likhe hue rules sahi kare, par yahan alag jawab de, to use fail karna galat hoga. Hamara solution sirf ek sahi tareeka hai, wo rule nahi hai. Ise test karna ho, to pehle policy mein likhna padega.
+
+3. 398 purane tests ne kami kyun nahi pakdi?
+Purane tests naye feature se pehle likhe gaye the, isliye wo sirf purani cheezein check karte hain. Kami tab dikhti thi jab kisi product par naya rate juda ho aur phir demo script chale. Script products mita deti thi, par unke naye rates nahi, isliye naye product ko purana rate mil jaata tha. Ye haalat kisi purane test mein thi hi nahi. Seekh: saare tests pass hone ka matlab "sab sahi hai" nahi hota. Isi wajah se hum hidden tests banate hain.
