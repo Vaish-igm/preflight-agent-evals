@@ -8,10 +8,15 @@ def points(groups, weights):
     weights: {"core": 70, "edge": 30} is the most that each group can earn.
     Raises ValueError when the weights do not add up to 100, a total is 0, or passed is greater than total.
     """
-    # TODO: is the input possible at all?
-    # TODO: how much does each group earn?
-    raise NotImplementedError
+    if sum(weights.values()) != 100:
+        raise ValueError("weights must add up to 100")
 
+    result = 0
+    for name, (passed, total) in groups.items():
+        if total == 0 or passed > total:
+            raise ValueError("wrong test counts")
+        result = result + weights[name] * passed / total
+    return result
 
 def final_score(groups, weights, old, must_pass_ok, cheated):
     """The score of the whole patch, from 0 to 100.
@@ -22,6 +27,14 @@ def final_score(groups, weights, old, must_pass_ok, cheated):
     must_pass_ok:    False when a test failed that every good patch must pass.
     cheated:         True when cheating was found.
     """
-    # TODO: when is the score 0, whatever the other numbers say?
-    # TODO: otherwise it is points * kept. What is kept?
-    raise NotImplementedError
+    if cheated or not must_pass_ok:
+        return 0
+
+    shares = []
+    for passed, total in old.values():
+        if total == 0 or passed > total:
+            raise ValueError("wrong old counts")
+        shares.append(passed / total)
+
+    kept = min(shares)
+    return points(groups, weights) * kept
