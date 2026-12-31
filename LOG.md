@@ -314,6 +314,6 @@ We noticed this only after seeing the scores. If we change the checker after tha
 - Broke: nothing. Some decisions are the project owner's: the licence for their own code, which papers were read, and which planning files to show.
 
 **Step 5: the project owner's decisions**
-- Done: added the MIT licence for this project's own code, the related work (three papers, only the abstracts were read) and the limit that the hidden tests are public. The planning files now stay on the laptop only. This log was first written in Hinglish; now it is in simple English, with the same facts.
+- Done: added the MIT licence for this project's own code, the related work (three papers, only the abstracts were read) and the limit that the hidden tests are public. The planning files now stay on the laptop only. This log and `IDEAS.md` were first written in Hinglish; now they are in simple English, with the same facts.
 - Why: without a licence nobody else may use the code, and a reader must see what was read and what was not.
 - Broke: step 4 had left out the report card in the new clone. It ran there now: 10 of 10 rows pass, with the same scores as in `results/20261231_report_card/second`.

@@ -41,7 +41,7 @@ At the end, show the test results, say honestly which "Done when" boxes are true
 - Never claim a result without a passing test or a saved run in `runs/`, with the seed and config.
 - Every function gets a docstring and at least one test.
 
-## What I write myself
+## What I write or decide myself
 `score/rubric.py`, every `policy.md` and `prompt.md`, `bills.csv`, `expected.json`, the failure labels and the first draft of the
 report.
 
