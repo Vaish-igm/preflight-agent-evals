@@ -40,14 +40,14 @@ If a part does not help one of the four rows above, it does not go in.
 `75ce5d28aa8c02ce35c4ba54d4f9384ac0db1a4d` (29 July 2026): about 16,000 lines of Python, 371 test functions
 (398 tests when they run; all pass offline, see `tasks/01_rule_change/README.md`).
 
-**What that version does today** (from reading the code; confirm with small tests on Day 3):
+**What that version does today** (confirmed on Day 3 by running the app; files are under `repo/backend/src`):
 
-| Action | Today | Problem |
-|---|---|---|
-| Create a bill | Uses the product's one current tax rate, ignores dates | No date-based rates |
-| Edit an old bill | Recalculates it at today's rate | Old tax changes silently |
-| Duplicate an old bill | Copies the old rate into a bill dated today | New bill gets an old rate |
-| Return (credit note) | Uses the rate saved on the original bill | Correct; must not break |
+| Action | Today | Problem | Where |
+|---|---|---|---|
+| Create a bill | Uses the product's one current tax rate, ignores dates | No date-based rates | `services/invoice_processor.py`, `calculate_totals` |
+| Edit an old bill | Recalculates it at today's rate, even if only the notes change | Old tax changes silently | `api/routes/invoices.py`, `update_invoice`; then the same `calculate_totals` |
+| Duplicate an old bill | Copies the old rate into a bill dated today | New bill gets an old rate | `api/routes/invoices.py`, `duplicate_invoice` |
+| Return (credit note) | Uses the rate saved on the original bill | Correct; must not break | `services/credit_note.py`, `create_credit_note` |
 
 **Rules** (starting point; my own `policy.md` is final):
 1. A product can have many tax rates, each with a start date.
@@ -62,7 +62,7 @@ These are simple business rules, not the tax law of any country. The hard part i
 in the code that uses the rate. Out of scope: part payments, upgrading an old database file.
 
 **If the pilot is too easy** (every score near 100): give fewer hints in the prompt or cover one more place, such as
-quotations or reports. Do not add legal rules.
+the CSV import or reports (this app has no quotations). Do not add legal rules.
 
 **Prompt.** Short, like an office ticket, written by me. The rules are in `policy.md` next to it. A reader needs no
 knowledge of tax law. Hidden tests check only what these two files say.

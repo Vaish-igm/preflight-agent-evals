@@ -82,3 +82,15 @@ The AI's code runs in the same place as the hidden tests. If it could write ther
 
 3. Why run the tests 3 times, and with a later date?
 Some tests pass one time and fail the next time. Then we cannot trust the score. This app uses dates, so a test may pass today and fail next month. We checked both. All 398 tests passed every time.
+
+## Day 3 (31 Dec 2026)
+
+**Step 1: app aaj tax rate ke saath kya karti hai**
+- Kiya: 5 chhote tests asli app ki copy par, sandbox mein. Chaaron baatein waisi hi nikli jaisi `DESIGN.md` mein thi; table mein file aur function bhi jode. Saboot: `runs/20261231_rate_today`.
+- Kyun: rules likhne se pehle pakka pata ho ki app abhi kya galat karti hai aur kya sahi.
+- Toota: ghadi rokne wala tool (`freezegun`) app se takraya, kyunki FastAPI har URL ka input-form pehli request par banata hai. Day 4 ke tests mein iska dhyaan rakhna hai. `DESIGN.md` ki ek line bhi galat thi: is app mein quotations hain hi nahi.
+
+**Step 2: URLs aur field names**
+- Kiya: products, bills aur credit notes ke URLs aur fields app ke apne schema se nikaale, aur "start date wale rate" ke 2 options diye. Chunna project owner ka kaam hai.
+- Kyun: hidden tests inhi naamon se app chalayenge. Ek naam galat hua, to sahi solution bhi fail ho jayega.
+- Toota: kuch nahi.
