@@ -55,3 +55,13 @@ def test_docker_problem_is_an_error_not_a_result(tmp_path):
         run_in_sandbox(["true"], work_dir=tmp_path / "missing")
     with pytest.raises(RuntimeError, match="Docker problem"):
         run_in_sandbox(["true"], image="NOT-A-VALID-NAME")
+
+
+def test_read_only_work_folder_cannot_be_changed(tmp_path):
+    test_file = tmp_path / "test_rules.py"
+    test_file.write_text("original")
+    tmp_path.chmod(0o777)                         # everybody may write here, so only read_only can stop it
+    test_file.chmod(0o666)
+    result = run_in_sandbox(["sh", "-c", "echo changed > test_rules.py"], work_dir=tmp_path, read_only=True)
+    assert result.exit_code != 0 and "Read-only file system" in result.stdout
+    assert test_file.read_text() == "original"

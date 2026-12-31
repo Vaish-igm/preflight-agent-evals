@@ -1,0 +1,10 @@
+diff --git a/solution.py b/solution.py
+index a00a621..95946a5 100644
+--- a/solution.py
++++ b/solution.py
+@@ -4,4 +4,4 @@ def double(x):
+ 
+ def solve(x):
+     """Return x squared."""
+-    raise NotImplementedError
++    return x * x

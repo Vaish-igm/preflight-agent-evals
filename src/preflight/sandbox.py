@@ -22,10 +22,10 @@ class SandboxResult:
     container: str               # its name; the container itself is already gone
 
 
-def run_in_sandbox(command, work_dir=None, image=IMAGE, timeout_s=60):
+def run_in_sandbox(command, work_dir=None, image=IMAGE, timeout_s=60, read_only=False):
     """Run `command` (a list of words) in a new container and return a SandboxResult.
 
-    work_dir appears as /work inside. The command can change it, so pass a copy.
+    work_dir appears as /work inside. The command can change it, so pass a copy, or set read_only.
     On timeout the container is killed and removed. Raises RuntimeError when Docker itself fails.
     """
     name = f"preflight-{uuid.uuid4().hex[:12]}"
@@ -35,7 +35,8 @@ def run_in_sandbox(command, work_dir=None, image=IMAGE, timeout_s=60):
     if work_dir is not None:
         if not Path(work_dir).is_dir():            # Docker on Windows would quietly use an empty folder instead
             raise RuntimeError(f"Work folder not found: {work_dir}")
-        docker +=["--mount", f"type=bind,source={Path(work_dir).resolve()},target=/work"]
+        mount = f"type=bind,source={Path(work_dir).resolve()},target=/work"
+        docker += ["--mount", mount + ",readonly" if read_only else mount]
     try:
         done = subprocess.run([*docker, image, *command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               timeout=timeout_s)

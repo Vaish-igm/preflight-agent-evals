@@ -1,0 +1,14 @@
+# A tiny task that tests the grader itself. It is not part of the results.
+repo_url: null                 # made for this project, so there is no url or commit
+commit: null
+licence: own work
+image: preflight-sandbox
+folder: .                      # where pytest starts, inside repo/
+allowed: [solution.py]         # a patch may change only these files and folders
+groups:                        # new work: earns points. Hidden tests are copied from tests/ to hidden/
+  core: {weight: 70, tests: hidden/test_core.py, count: 3}
+  edge: {weight: 30, tests: hidden/test_edge.py, count: 2}
+old:                           # worked before the patch: breaking it lowers the score
+  tests: {tests: tests/test_double.py, count: 2}
+must_pass: {tests: hidden/test_must_pass.py, count: 1}
+limits: {timeout_s: 30}        # for each group of tests

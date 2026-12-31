@@ -58,3 +58,8 @@ Har step ke baad 3 lines: kya kiya, kyun, kya toota.
 - Kiya: app ki image banayi (`tasks/01_rule_change/Dockerfile`) aur uske apne tests 3 baar sandbox mein chalaye: har baar 398 pass, 0 skip. Ghadi 5 January aur 1 April 2027 par karke bhi 398 pass. Koi test chhodna nahi pada.
 - Kyun: AI ko aisi app chahiye jo bina internet aur bina database server ke chale. Aur jo test tareekh badalne se fail ho, wo score ko galat kar dega.
 - Toota: app start hote hi Postgres maangti thi. `app_main.py` mein ek line badli: migrations ab sirf Postgres par chalti hain.
+
+**Step 4: `preflight grade` command**
+- Kiya: `grade.py`. App ki copy → safety check → patch → hidden tests → har test group naye container mein → `rubric.final_score` → sab kuch `runs/<time>/` mein save. Settings `task.yaml` se aati hain. Naya library: PyYAML (pehle se installed tha).
+- Kyun: ek hi command se har patch ko ek jaisa number mile. Tests chalte waqt project folder read-only hai, to AI ka code hidden tests badal nahi sakta.
+- Toota: Git ki do chhupi aadatein mili. Wo is laptop par line endings badal deta tha, aur kisi doosre git project ke andar patch chup-chaap chhod deta tha. Dono band ki, dono ke test hain.

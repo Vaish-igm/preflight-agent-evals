@@ -1,4 +1,4 @@
-"""Command line: `preflight check` and `preflight audit`."""
+"""Command line: `preflight check`, `preflight audit` and `preflight grade`."""
 import argparse
 import json
 import sys
@@ -8,6 +8,7 @@ from pathlib import Path
 from preflight import __version__
 from preflight.audit import run_audit, summarize
 from preflight.config import load_config
+from preflight.grade import grade
 from preflight.logging_utils import get_logger, log
 from preflight.tasks import SAMPLE_TASKS
 
@@ -45,6 +46,20 @@ def _cmd_audit(args):
     return 0
 
 
+def _cmd_grade(args):
+    """Grade one patch and print the score, or why it is 0."""
+    run_dir = Path(args.out or f"runs/{time.strftime('%Y%m%d_%H%M%S')}")
+    result = grade(args.task, args.patch, run_dir)
+    print(f"Score: {result['score']:g} / 100  (task {result['task']})")
+    if result["reasons"]:
+        print(f"  0 because: {'; '.join(result['reasons'])}")
+    else:
+        for name, (passed, total) in result["tests"].items():
+            print(f"  {name:<12}{passed}/{total}")
+    print(f"Saved in {run_dir}")
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="preflight", description=__doc__)
     p.add_argument("--version", action="version", version=__version__)
@@ -54,11 +69,15 @@ def main(argv=None):
         s.add_argument("--config", default=None, help="JSON config (default: built-in)")
         if name == "audit":
             s.add_argument("--out", default=None, help="run folder (default: runs/<timestamp>)")
+    g = sub.add_parser("grade")
+    g.add_argument("--task", required=True, help="task folder, for example tasks/00_square")
+    g.add_argument("--patch", required=True, help="the patch file to grade")
+    g.add_argument("--out", default=None, help="run folder (default: runs/<timestamp>)")
     args = p.parse_args(argv)
     try:
-        return _cmd_check(args) if args.cmd == "check" else _cmd_audit(args)
-    except ValueError as e:
-        print(f"config error: {e}", file=sys.stderr)
+        return {"check": _cmd_check, "audit": _cmd_audit, "grade": _cmd_grade}[args.cmd](args)
+    except (ValueError, RuntimeError, OSError) as e:       # bad settings, a refused patch, Docker not running
+        print(f"error: {str(e) or type(e).__name__}", file=sys.stderr)
         return 2
 
 
