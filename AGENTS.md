@@ -58,8 +58,9 @@ tasks/           one folder per task: task.yaml, prompt.md, policy.md, repo/, te
                  00_square tests the grader itself; 01_rule_change is the first real task
 tests/           unit/ reward_hacking/ verifier_consistency/ sandbox_safety/
 scripts/         run_preflight.sh / run_preflight.ps1
-configs/ docs/   default.json, RESULTS.md, archive/
-results/         final runs, used by docs/RESULTS.md: the report card; the AI runs come later
+configs/ docs/   default.json, final_runs.json, RESULTS.md, archive/
+results/         final runs, used by docs/RESULTS.md: the report card and the 6 AI attempts
+failures.csv     my label and one line of evidence for each AI attempt
 ```
 
 ## Commands

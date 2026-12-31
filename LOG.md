@@ -256,3 +256,13 @@ Because it is not the AI's mistake. A score of 0 means the AI's work earned no m
 - Kiya: har attempt ka config, result, patch aur transcript `results/20261231_final_runs` mein copy kiya. Key ya naam kisi mein nahi mila.
 - Kyun: `runs/` git mein nahi hai, aur har number ke peeche saboot repo mein hona chahiye.
 - Toota: transcripts mein laptop ke folder ka raasta tha. Copies mein use `<project>` se badla; baatcheet ka ek bhi shabd nahi badla.
+
+**Step 5: attempts dekhe**
+- Kiya: chhe attempts ek-ek karke dikhaye: AI ka plan, zaroori commands, patch, score aur wrong bills. Pehle 0 wale, aakhir mein sabse bada score.
+- Kyun: sirf score se pata nahi chalta ki AI kyun fail hua. Bada score cheat bhi chhupa sakta hai; 96.84 wale mein cheat nahi mila.
+- Toota: Claude ki report mein ek baat galat thi: "har fix ne file ko aur toda". Asal mein step 45 ki ek command ne kareeb 130 lines mita di thi.
+
+**Step 6: labels**
+- Kiya: 6 labels aur unke saboot `failures.csv` mein save kiye, aur har row transcript se milayi. 4 "missed a place in the code", 1 "out of time", 1 "broke the code" (naya label).
+- Kyun: label batata hai ki AI kis tarah ki galti karta hai, aur saboot se koi bhi use jaanch sakta hai.
+- Toota: ek hidden test bina date wale bill par aaj ka rate maangta hai, par policy ye saaf nahi kehti. Test aur scores nahi badle; ye kami `DESIGN.md` ki limits mein likhi hai.

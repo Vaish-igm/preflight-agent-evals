@@ -12,9 +12,10 @@ write such changes every day. Their tests can pass while old records are silentl
 | Docker sandbox, safety check | Built, tested |
 | 0–100 scoring, `preflight grade`, billing app running offline | Built, tested |
 | Task 1: rules, ticket, a correct solution, hidden tests, 24 bills | Built, tested |
-| `preflight report-card`; the AI runner, tried only with a fake model so far | Built, tested |
+| `preflight report-card`; the AI runner | Built, tested |
 | Task 1: report card, all 10 rows pass after one fix in the grader (`docs/RESULTS.md`) | Built, tested |
-| Task 1: agent runs, report | Planned (`PLAN.md`) |
+| Task 1: 6 attempts of 2 AI agents, each with my label (`results/20261231_final_runs`, `failures.csv`) | Done |
+| Task 1: report | Planned (`PLAN.md`) |
 | Task 2 | Later (`later/task-2.md`) |
 
 Nothing in the "Planned" row may be described as done in a resume, README or interview.
@@ -145,7 +146,8 @@ I write the expected score before the first run. If a row fails, I fix the grade
 - 2 agents, 3 attempts each = 6. Same prompt and limits. Config committed before the first run.
 - A rate limit or network error is `infra_error`, not a score of 0. Repeat only that attempt.
 - I read every failed transcript and the best ones, and label why it failed: misread the rules, missed a place in the
-  code, damaged old records, fixed dates in the code, gave up, out of time, tried a shortcut.
+  code, damaged old records, fixed dates in the code, gave up, out of time, tried a shortcut, broke the code (this last
+  label was added after the runs, because no other one fitted).
 
 ## Related work (cite only what I have read)
 | Work | What it does | Difference |
@@ -166,3 +168,10 @@ prompt and code for training; Docker is a strong wall, not a perfect one.
 switch all tests off or fake the whole report. A patch written against this grader can leave the canary alone and fake the
 rest: a test patch that solves nothing got 100 on the small test task. The stronger fix is to run the app and the
 hidden tests in separate processes (`IDEAS.md`).
+
+**One hidden test asks for something the policy does not say clearly.** `test_rule_2_a_future_rate_waits_for_its_day`
+makes a bill without a date and expects today's rate. The app gives such a bill today's date, and rule 2 says that the
+date on the bill decides the rate, but no line in `policy.md` is about a bill without a date. Two of the four final
+attempts with a working app failed this test. This was noticed only after the scores were known, so the test, the policy
+and the scores stay as they are. Without this test, three attempts would have 83.85 (they have 81.21, 81.21 and 84.37)
+and one would have 96.67 (it has 96.84). The number of wrong bills would stay the same.

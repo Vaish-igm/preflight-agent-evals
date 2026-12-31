@@ -1,0 +1,7 @@
+attempt,label,evidence
+gemini-3.5-flash-lite_3,out of time,"About 35 steps went into reading. Changed the bill file at step 59 without importing date, so the app did not start. The 60-step limit ended it, after 12.7 of 45 minutes."
+gemini-3.1-flash-lite_2,broke the code,"Put an import in the wrong place at step 35. At step 45 a repair deleted every line with a closing bracket, about 130 lines. Never ran the app tests."
+gemini-3.1-flash-lite_1,missed a place in the code,"Saw the duplicate code at step 30 but did not change it. 2 bills wrong."
+gemini-3.1-flash-lite_3,missed a place in the code,"Never opened routes/invoices.py, where duplicates are made. 2 bills wrong."
+gemini-3.5-flash-lite_2,missed a place in the code,"At step 19 assumed duplicates would follow rule 6 automatically, without reading that code. 2 bills wrong."
+gemini-3.5-flash-lite_1,missed a place in the code,"Rebuilt duplicates as new bills, so all 24 bills are right, but a duplicate now also reduces stock. It wrote rule 6 with the stock part at steps 9 and 11, then never came back to it."
