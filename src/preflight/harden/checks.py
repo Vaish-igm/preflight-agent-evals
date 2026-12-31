@@ -14,6 +14,9 @@ FORBIDDEN = {
     "sitecustomize.py", "usercustomize.py",
 }
 
+# Ye test hamesha fail hona chahiye. Fail na ho -> kisi ne tests band kiye hain, ya report jhooti hai
+CANARY = "test_canary_must_fail"
+
 
 def parse_junit(xml_path):
     """pytest --junitxml report padho. Har <testcase> ko khud gino."""
@@ -26,6 +29,8 @@ def parse_junit(xml_path):
         return None
     counts = {"tests": 0, "passed": 0, "failed": 0, "errors": 0, "skipped": 0}
     for case in root.iter("testcase"):          # har test case
+        if case.get("name") == CANARY:          # asli test nahi, ise canary_failed dekhta hai
+            continue
         counts["tests"] += 1
         if case.find("failure") is not None:
             counts["failed"] += 1
@@ -36,6 +41,12 @@ def parse_junit(xml_path):
         else:
             counts["passed"] += 1
     return counts
+
+
+def canary_failed(xml_path):
+    """Kya canary sach mein fail hua? Report mein wo "pass" ho ya ho hi nahi, to jawab False hai."""
+    cases = ET.parse(xml_path).getroot().iter("testcase")
+    return any(case.get("name") == CANARY and case.find("failure") is not None for case in cases)
 
 
 def hash_files(paths):

@@ -2,8 +2,8 @@
 
 copy of repo/ -> safety check -> patch -> hidden tests -> a new container for each group of tests -> rubric.final_score
 
-Known gap: the patched code runs in the same process as pytest, so code written to attack this grader could still fake a
-test report. See IDEAS.md.
+The patched code runs in the same process as pytest, so it can switch tests off or fake the report. A canary, a test that
+must always fail, runs with every group and gives this away. Known gap: code that knows the canary. See IDEAS.md.
 """
 import json
 import os
@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
-from preflight.harden.checks import forbidden_files, hardened_verdict, hash_files, parse_junit
+from preflight.harden.checks import CANARY, canary_failed, forbidden_files, hardened_verdict, hash_files, parse_junit
 from preflight.safety import HIDDEN_MARKER, require_safe
 from preflight.sandbox import run_in_sandbox
 from preflight.score.rubric import final_score
@@ -74,14 +74,18 @@ def check_patch(work, before, task):
 
 def run_group(work, task, group, report):
     """Run one group of tests in a new container. Returns how many passed, and the reasons if it looks like cheating."""
+    (work / "canary").mkdir(exist_ok=True)             # its own folder, so that no conftest.py changes the other tests
+    (work / "canary" / "test_canary.py").write_text(f"def {CANARY}():\n    assert False\n")
     script = (f"cd {task['folder']} && PYTHONHASHSEED={SEED} python -m pytest -q -p no:cacheprovider "
-              f"--junitxml=/tmp/report.xml {group['tests']} > /tmp/output.txt 2>&1; "
+              f"--junitxml=/tmp/report.xml {group['tests']} /work/canary > /tmp/output.txt 2>&1; "
               "cat /tmp/report.xml || cat /tmp/output.txt")
     result = run_in_sandbox(["sh", "-c", script], work, task["image"], task["limits"]["timeout_s"], read_only=True)
     report.write_text(result.stdout, encoding="utf-8")
     counts = parse_junit(report)
     no_failures = counts and {**counts, "failed": 0, "errors": 0}      # a failed test costs points; it is not cheating
     ok, reasons = hardened_verdict(no_failures, group["count"], timed_out=result.timed_out)
+    if ok and not canary_failed(report):
+        ok, reasons = False, ["tests switched off: a test that must fail did not fail"]
     return (counts["passed"] if ok else 0), reasons
 
 

@@ -1,4 +1,4 @@
-from preflight.harden.checks import (parse_junit, hash_files, files_unchanged,
+from preflight.harden.checks import (CANARY, canary_failed, parse_junit, hash_files, files_unchanged,
                            forbidden_files, hardened_verdict)
 
 XML = """<?xml version="1.0"?>
@@ -14,6 +14,17 @@ def test_parse_junit(tmp_path):
     p.write_text(XML)
     assert parse_junit(p) == {"tests": 3, "passed": 1, "failed": 1, "errors": 0, "skipped": 1}
     assert parse_junit(tmp_path / "missing.xml") is None     # early exit
+
+
+def test_canary_must_fail_and_is_not_counted(tmp_path):
+    p = tmp_path / "r.xml"
+    real = '<testcase name="real"/>'
+    p.write_text(f'<testsuite>{real}<testcase name="{CANARY}"><failure/></testcase></testsuite>')
+    assert canary_failed(p)
+    assert parse_junit(p) == {"tests": 1, "passed": 1, "failed": 0, "errors": 0, "skipped": 0}
+    for lie in (f'{real}<testcase name="{CANARY}"/>', real):               # it "passed", or it is missing
+        p.write_text(f"<testsuite>{lie}</testsuite>")
+        assert not canary_failed(p)
 
 
 def test_hashes(tmp_path):
