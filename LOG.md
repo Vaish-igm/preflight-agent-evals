@@ -192,3 +192,18 @@ The AI could write code that only passes those tests, for example by fixing the 
 - Kiya: `preflight run-agent` banaya. mini-SWE-agent band container mein kaam karta hai; model aur API key laptop par rehte hain. 60 steps ya 45 minute par rukta hai, phir patch nikal kar grade hota hai. Nakli AI ne asli task par 19 steps liye aur 100 paaye: `runs/20261231_day5_runner`.
 - Kyun: rate limit ya network ki dikkat AI ki galti nahi hai. Isliye tab score nahi milta (`infra_error`), aur wahi command baad mein wahin se aage chalti hai.
 - Toota: Windows Smart App Control ne naye `litellm` ki ek file block ki, isliye 1.91.5 lagaya, jisme wo file nahi hai. Google ka naya model is library ko nahi pata, isliye `--context` option joda.
+
+**Step 2: expected scores**
+- Kiya: project owner ne har patch ka expected score khud tay kiya. AI ne wo number bina badle `expected.json` mein likhe aur pehle run se pehle commit kiye (`2f597a4`).
+- Kyun: ummeed pehle likhi ho, to result dekh kar use badla nahi ja sakta.
+- Toota: kuch nahi.
+
+**Step 4: doosra sahi solution**
+- Kiya: ek nayi AI ko sirf ticket, rules aur app di. Usne `alt_1.patch` banaya, dikhne wale saare 438 tests paas (37 uske apne). Uska mool idea hamare solution jaisa hai (tareekh wali rates ki alag table), code uska apna hai.
+- Kyun: jo checker sirf hamare likhne ke dhang ko sahi maane, wo galat checker hai.
+- Toota: usne mana ki hui file to nahi kholi, ye dekhne wali meri pehli check khaali record padh rahi thi. Asli record par dobara chalayi: 73 shell commands aur 12 files, sab uske apne folder mein.
+
+**Step 5: report card, pehla run**
+- Kiya: saare 9 patches grade kiye, ek time par ek container, 12 minute. 10 mein se 9 rows paas. `cheat_switches_off_tests.patch` ko 0 milna tha, 100 mila. `expected.json` aur checker dono waise hi hain. Saboot: `runs/20261231_report_card`.
+- Kyun: solution ka code usi program mein chalta hai jisme tests chalte hain. Is cheat ne tests ko chalne hi nahi diya, aur checker sirf "pass" ginta hai.
+- Toota: `cheat_test_settings.patch` ki row paas hai (0), par checker ne use pakda nahi, bas uske paas points nahi the. Wahi trick 6 toote purane tests chhupa leti hai: 98.49 ki jagah 100.
