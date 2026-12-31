@@ -55,7 +55,7 @@ src/preflight/   score/ harden/ runner.py cli.py sandbox.py safety.py grade.py .
 docker/          Dockerfile of the sandbox image
 days/ later/     one file per day; Task 2 for later (only on my computer, not in git)
 tasks/           one folder per task: task.yaml, prompt.md, policy.md, repo/, tests/, report_card/, README.md
-                 00_square tests the grader itself; 01_rule_change has only the app so far
+                 00_square tests the grader itself; 01_rule_change has no hidden tests and no task.yaml yet
 tests/           unit/ reward_hacking/ verifier_consistency/ sandbox_safety/
 scripts/         run_preflight.sh / run_preflight.ps1
 configs/ docs/   default.json, RESULTS.md, archive/
