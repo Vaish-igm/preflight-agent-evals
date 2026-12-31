@@ -1,0 +1,188 @@
+diff --git a/backend/app_main.py b/backend/app_main.py
+index a1f88db..467af16 100644
+--- a/backend/app_main.py
++++ b/backend/app_main.py
+@@ -6,8 +6,8 @@ from fastapi import FastAPI
+ from fastapi.middleware.cors import CORSMiddleware
+ from sqlalchemy import text
+ 
+-from src.api.routes import auth, users, products, inventory, invoices, ledgers, company, payments, smtp, email as email_routes, shortcuts, invoice_series as invoice_series_routes, financial_years as financial_years_routes
+-from src.api.routes import auth, users, products, inventory, invoices, ledgers, company, payments, smtp, email as email_routes, shortcuts, invoice_series as invoice_series_routes, financial_years as financial_years_routes, credit_notes as credit_notes_routes, backups as backups_routes, company_accounts as company_accounts_routes, bom as bom_routes, email_logs as email_logs_routes, api_keys as api_keys_routes, dashboard as dashboard_routes, analytics as analytics_routes
++from src.api.routes import auth, users, products, inventory, invoices, ledgers, company, payments, smtp, email as email_routes, shortcuts, invoice_series as invoice_series_routes, gst_rates as gst_rates_routes, financial_years as financial_years_routes, gst_rates as gst_rates_routes
++from src.api.routes import auth, users, products, inventory, invoices, ledgers, company, payments, smtp, email as email_routes, shortcuts, invoice_series as invoice_series_routes, gst_rates as gst_rates_routes, financial_years as financial_years_routes, gst_rates as gst_rates_routes, credit_notes as credit_notes_routes, backups as backups_routes, company_accounts as company_accounts_routes, bom as bom_routes, email_logs as email_logs_routes, api_keys as api_keys_routes, dashboard as dashboard_routes, analytics as analytics_routes
+ from src.db.base import Base
+ from src.db.session import engine
+ # Import all models to register them with declarative_base
+@@ -91,6 +91,7 @@ app.add_middleware(
+ app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
+ app.include_router(users.router, prefix="/api/users", tags=["users"])
+ app.include_router(products.router, prefix="/api/products", tags=["products"])
++app.include_router(gst_rates_routes.router, prefix="/api/products", tags=["gst-rates"])
+ app.include_router(inventory.router, prefix="/api/inventory", tags=["inventory"])
+ app.include_router(bom_routes.router, prefix="/api/bom", tags=["bom"])
+ app.include_router(invoices.router, prefix="/api/invoices", tags=["invoices"])
+diff --git b/backend/src/api/routes/gst_rates.py b/backend/src/api/routes/gst_rates.py
+new file mode 100644
+index 0000000..d7fec2a
+--- /dev/null
++++ b/backend/src/api/routes/gst_rates.py
+@@ -0,0 +1,44 @@
++from fastapi import APIRouter, Depends, HTTPException
++from sqlalchemy.orm import Session
++from src.db.session import get_db
++from src.models.product import Product
++from src.models.gst_rate import GstRate
++from src.schemas.gst_rate import GstRateCreate
++from src.api.deps import get_active_company, require_roles
++from src.models.user import UserRole
++from src.models.company import CompanyProfile
++
++router = APIRouter()
++
++@router.post("/{product_id}/gst-rates", status_code=201)
++def add_gst_rate(
++    product_id: int,
++    payload: GstRateCreate,
++    db: Session = Depends(get_db),
++    _: UserRole = Depends(require_roles(UserRole.admin, UserRole.manager)),
++    active_company: CompanyProfile = Depends(get_active_company),
++):
++    if payload.gst_rate < 0 or payload.gst_rate > 100:
++        raise HTTPException(status_code=400, detail="GST rate must be between 0 and 100")
++
++    product = db.query(Product).filter(Product.id == product_id, Product.company_id == active_company.id).first()
++    if not product:
++        raise HTTPException(status_code=404, detail="Product not found")
++
++    existing_rate = db.query(GstRate).filter(
++        GstRate.product_id == product_id,
++        GstRate.start_date == payload.start_date
++    ).first()
++    
++    if existing_rate:
++        existing_rate.gst_rate = payload.gst_rate
++    else:
++        new_rate = GstRate(
++            product_id=product_id,
++            gst_rate=payload.gst_rate,
++            start_date=payload.start_date
++        )
++        db.add(new_rate)
++    
++    db.commit()
++    return {"message": "GST rate added"}
+diff --git a/backend/src/models/__init__.py b/backend/src/models/__init__.py
+index 8008de9..0d6aac7 100644
+--- a/backend/src/models/__init__.py
++++ b/backend/src/models/__init__.py
+@@ -14,4 +14,5 @@ from src.models.bom import BillOfMaterial
+ from src.models.production_transaction import ProductionTransaction
+ from src.models.email_log import EmailLog
+ from src.models.company_term import CompanyTerm
+-from src.models.api_key import ApiKey
+\ No newline at end of file
++from src.models.api_key import ApiKey
++from src.models.gst_rate import GstRate
+\ No newline at end of file
+diff --git b/backend/src/models/gst_rate.py b/backend/src/models/gst_rate.py
+new file mode 100644
+index 0000000..c11093f
+--- /dev/null
++++ b/backend/src/models/gst_rate.py
+@@ -0,0 +1,14 @@
++from sqlalchemy import Column, Integer, Numeric, ForeignKey, Date, UniqueConstraint
++from src.db.base import Base
++
++class GstRate(Base):
++    __tablename__ = "gst_rates"
++
++    id = Column(Integer, primary_key=True, index=True)
++    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
++    gst_rate = Column(Numeric(5, 2), nullable=False)
++    start_date = Column(Date, nullable=False)
++
++    __table_args__ = (
++        UniqueConstraint('product_id', 'start_date', name='ux_gst_rates_product_id_start_date'),
++    )
+diff --git b/backend/src/schemas/gst_rate.py b/backend/src/schemas/gst_rate.py
+new file mode 100644
+index 0000000..ea63545
+--- /dev/null
++++ b/backend/src/schemas/gst_rate.py
+@@ -0,0 +1,7 @@
++from pydantic import BaseModel
++from datetime import date
++from decimal import Decimal
++
++class GstRateCreate(BaseModel):
++    gst_rate: Decimal
++    start_date: date
+diff --git b/backend/src/services/gst_rate_service.py b/backend/src/services/gst_rate_service.py
+new file mode 100644
+index 0000000..4ee4969
+--- /dev/null
++++ b/backend/src/services/gst_rate_service.py
+@@ -0,0 +1,19 @@
++from datetime import date
++from sqlalchemy.orm import Session
++from src.models.product import Product
++from src.models.gst_rate import GstRate
++
++def get_gst_rate_for_date(db: Session, product_id: int, bill_date: date) -> float:
++    product = db.query(Product).filter(Product.id == product_id).first()
++    if not product:
++        raise ValueError("Product not found")
++        
++    latest_rate = db.query(GstRate).filter(
++        GstRate.product_id == product_id,
++        GstRate.start_date <= bill_date
++    ).order_by(GstRate.start_date.desc()).first()
++    
++    if latest_rate:
++        return float(latest_rate.gst_rate)
++    else:
++        return float(product.gst_rate)
+diff --git a/backend/src/services/invoice_processor.py b/backend/src/services/invoice_processor.py
+index 39544f2..72755c3 100644
+--- a/backend/src/services/invoice_processor.py
++++ b/backend/src/services/invoice_processor.py
+@@ -1,3 +1,5 @@
++from datetime import date
++from src.services.gst_rate_service import get_gst_rate_for_date
+ """
+ InvoiceProcessor service — encapsulates invoice payload application, inventory
+ delta calculation, and ledger/item validation that used to live in the route
+@@ -227,11 +229,7 @@ class InvoiceProcessor:
+         # net discount
+         return min(_money(discount_value), taxable_amount)
+ 
+-    def calculate_totals(
+-        self,
+-        validated_items: list[tuple],
+-        tax_inclusive: bool,
+-    ) -> list[dict]:
++    def calculate_totals(self, validated_items: list[tuple], tax_inclusive: bool, invoice_date: date = None) -> list[dict]:
+         """Compute per-line tax and total amounts including item-level discounts.
+ 
+         Accepts the output of :meth:`validate_items` and returns a list of
+@@ -250,7 +248,10 @@ class InvoiceProcessor:
+                 if item_schema.unit_price is not None
+                 else Decimal(str(product.price))
+             )
+-            gst_rate = Decimal(str(product.gst_rate or 0))
++            if invoice_date:
++                gst_rate = Decimal(str(get_gst_rate_for_date(self.db, product.id, invoice_date)))
++            else:
++                gst_rate = Decimal(str(product.gst_rate or 0))
+ 
+             if tax_inclusive:
+                 line_total = _money(unit_price * quantity_value)
+@@ -444,7 +445,7 @@ class InvoiceProcessor:
+             )
+ 
+         # Calculate per-line totals
+-        line_results = self.calculate_totals(validated, payload.tax_inclusive)
++        line_results = self.calculate_totals(validated, payload.tax_inclusive, invoice_date=payload.invoice_date)
+ 
+         # Create InvoiceItem ORM objects
+         taxable_total = Decimal("0")

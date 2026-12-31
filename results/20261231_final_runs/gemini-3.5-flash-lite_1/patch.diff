@@ -1,0 +1,526 @@
+diff --git b/backend/migrations/20261231143102_create_product_gst_rates_table.py b/backend/migrations/20261231143102_create_product_gst_rates_table.py
+new file mode 100644
+index 0000000..200b4e4
+--- /dev/null
++++ b/backend/migrations/20261231143102_create_product_gst_rates_table.py
+@@ -0,0 +1,24 @@
++"""
++create product gst rates table
++"""
++
++from sqlalchemy import text
++
++
++def up(conn) -> None:
++    """Apply migration."""
++    conn.execute(text("""
++        CREATE TABLE IF NOT EXISTS product_gst_rates (
++            id SERIAL PRIMARY KEY,
++            product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
++            gst_rate NUMERIC(5, 2) NOT NULL,
++            start_date DATE NOT NULL,
++            CONSTRAINT ux_product_gst_rates_product_id_start_date UNIQUE (product_id, start_date)
++        )
++    """))
++    conn.execute(text("CREATE INDEX IF NOT EXISTS ix_product_gst_rates_product_id ON product_gst_rates(product_id)"))
++
++
++def down(conn) -> None:
++    """Reverse migration."""
++    conn.execute(text("DROP TABLE IF EXISTS product_gst_rates"))
+diff --git a/backend/src/api/routes/invoices.py b/backend/src/api/routes/invoices.py
+index 4c1c7db..36d0dba 100644
+--- a/backend/src/api/routes/invoices.py
++++ b/backend/src/api/routes/invoices.py
+@@ -16,7 +16,7 @@ from src.models.company import CompanyProfile
+ from src.models.invoice import Invoice, InvoiceItem
+ from src.models.product import Product
+ from src.models.user import User
+-from src.schemas.invoice import InvoiceCreate, InvoiceOut, PaginatedInvoiceOut
++from src.schemas.invoice import InvoiceCreate, InvoiceItemCreate, InvoiceOut, PaginatedInvoiceOut
+ from src.api.deps import get_active_company, get_current_user
+ from src.services.financial_year import get_active_fy, get_fy_for_date
+ from src.services.invoice_payments import build_invoice_payment_summaries
+@@ -651,16 +651,10 @@ def restore_invoice(
+ def duplicate_invoice(
+     invoice_id: int,
+     db: Session = Depends(get_db),
+-    _: User = Depends(get_current_user),
++    current_user: User = Depends(get_current_user),
+     active_company: CompanyProfile = Depends(get_active_company),
+ ):
+-    """Duplicate an existing invoice as a new DRAFT invoice.
+-
+-    Copies customer, billing/shipping details, line items, notes, and terms.
+-    Generates a new invoice number and sets status to 'active'.
+-    Does NOT copy: original invoice number, creation date, payment status,
+-    e-invoice refs, e-way bill refs, audit info.
+-    """
++    """Duplicate an existing invoice as a new invoice getting today's date and today's rate."""
+     original = (
+         db.query(Invoice)
+         .options(joinedload(Invoice.items))
+@@ -672,89 +666,57 @@ def duplicate_invoice(
+ 
+     try:
+         active_fy = get_active_fy(db, company_id=active_company.id)
+-        fy_id = active_fy.id if active_fy else None
++        today_date = datetime.utcnow().date()
++        fy_for_invoice = active_fy
++        date_fy = get_fy_for_date(db, today_date, company_id=active_company.id)
++        if date_fy is not None:
++            fy_for_invoice = date_fy
++        fy_id = fy_for_invoice.id if fy_for_invoice else None
+ 
+         new_invoice = Invoice(
+-            total_amount=float(original.total_amount),
+-            created_by=original.created_by,
++            total_amount=0,
++            created_by=current_user.id,
+             company_id=active_company.id,
+-            # Copy snapshot fields from original
++        )
++        db.add(new_invoice)
++        db.flush()
++
++        payload = InvoiceCreate(
+             ledger_id=original.ledger_id,
+-            ledger_name=original.ledger_name,
+-            ledger_address=original.ledger_address,
+-            ledger_gst=original.ledger_gst,
+-            ledger_phone=original.ledger_phone,
+-            company_name=original.company_name,
+-            company_address=original.company_address,
+-            company_gst=original.company_gst,
+-            company_phone=original.company_phone,
+-            company_email=original.company_email,
+-            company_website=original.company_website,
+-            company_currency_code=original.company_currency_code,
+-            company_bank_name=original.company_bank_name,
+-            company_branch_name=original.company_branch_name,
+-            company_account_name=original.company_account_name,
+-            company_account_number=original.company_account_number,
+-            company_ifsc_code=original.company_ifsc_code,
+             voucher_type=original.voucher_type,
++            invoice_date=today_date,
++            due_date=original.due_date.date() if original.due_date else None,
+             supplier_invoice_number=original.supplier_invoice_number,
+             reference_notes=original.reference_notes,
+             tax_inclusive=original.tax_inclusive,
+             apply_round_off=original.apply_round_off,
+             discount_type=original.discount_type,
+             discount_value=original.discount_value,
+-            financial_year_id=fy_id,
+-            shipping_address=original.shipping_address,
+-            shipping_address_label=original.shipping_address_label,
+-            company_logo_data=original.company_logo_data,
+-            company_logo_mime_type=original.company_logo_mime_type,
+-            company_additional_info=original.company_additional_info,
+-            company_terms_text=original.company_terms_text,
+-            # NEW fields
+-            status="active",
+-            taxable_amount=original.taxable_amount,
+-            total_tax_amount=original.total_tax_amount,
+-            cgst_amount=original.cgst_amount,
+-            sgst_amount=original.sgst_amount,
+-            igst_amount=original.igst_amount,
+-            round_off_amount=original.round_off_amount,
++            items=[
++                InvoiceItemCreate(
++                    product_id=item.product_id,
++                    quantity=item.quantity,
++                    unit_price=item.unit_price,
++                    description=item.description,
++                    discount_type=item.discount_type,
++                    discount_value=item.discount_value,
++                )
++                for item in (original.items or [])
++            ]
+         )
+-        db.add(new_invoice)
+-        db.flush()
+ 
+-        # Generate new invoice number
+-        new_invoice.invoice_number = generate_next_number(
+-            db,
+-            new_invoice.voucher_type,
+-            fy_id,
+-            datetime.utcnow().date(),
+-            fy_id,
+-            company_id=active_company.id,
++        processor = InvoiceProcessor(db)
++        processor.apply_payload(
++            new_invoice,
++            payload,
++            active_company,
++            created_by=current_user.id,
++            financial_year_id=fy_id,
++            active_financial_year_id=active_fy.id if active_fy else None,
+         )
+ 
+-        # Copy line items
+-        for item in (original.items or []):
+-            new_item = InvoiceItem(
+-                invoice_id=new_invoice.id,
+-                product_id=item.product_id,
+-                hsn_sac=item.hsn_sac,
+-                quantity=item.quantity,
+-                unit_price=item.unit_price,
+-                gst_rate=item.gst_rate,
+-                taxable_amount=item.taxable_amount,
+-                tax_amount=item.tax_amount,
+-                cgst_amount=item.cgst_amount,
+-                sgst_amount=item.sgst_amount,
+-                igst_amount=item.igst_amount,
+-                line_total=item.line_total,
+-                description=item.description,
+-                discount_type=item.discount_type,
+-                discount_value=item.discount_value,
+-            )
+-            db.add(new_item)
+-
+-        # Restore original invoice's snapshot for the new one's `invoice_date`
+-        new_invoice.invoice_date = datetime.utcnow()
++        new_invoice.shipping_address = original.shipping_address
++        new_invoice.shipping_address_label = original.shipping_address_label
+ 
+         db.commit()
+         db.refresh(new_invoice)
+diff --git a/backend/src/api/routes/products.py b/backend/src/api/routes/products.py
+index 200402d..090f9fe 100644
+--- a/backend/src/api/routes/products.py
++++ b/backend/src/api/routes/products.py
+@@ -13,7 +13,7 @@ from src.db.session import get_db
+ from src.models.company import CompanyProfile
+ from src.models.inventory import Inventory
+ from src.models.invoice import Invoice, InvoiceItem
+-from src.models.product import Product
++from src.models.product import Product, ProductGstRate
+ from src.models.user import User, UserRole
+ from src.schemas.product import (
+     ImportCSVResult,
+@@ -22,6 +22,8 @@ from src.schemas.product import (
+     ProductOut,
+     ProductWithInventoryOut,
+     ProductWithInventoryUpdate,
++    ProductGstRateCreate,
++    ProductGstRateOut,
+ )
+ from src.api.deps import get_active_company, get_current_user, require_roles
+ 
+@@ -624,3 +626,38 @@ def _import_csv_from_content(content: bytes, db: Session, active_company: Compan
+ 
+     db.commit()
+     return {"created": created, "updated": updated, "errors": errors}
++
++
++@router.post("/{product_id}/gst-rates", response_model=ProductGstRateOut)
++def add_product_gst_rate(
++    product_id: int,
++    payload: ProductGstRateCreate,
++    db: Session = Depends(get_db),
++    _: User = Depends(require_roles(UserRole.admin, UserRole.manager)),
++    active_company: CompanyProfile = Depends(get_active_company),
++):
++    if payload.gst_rate < 0 or payload.gst_rate > 100:
++        raise HTTPException(status_code=400, detail="GST rate must be between 0 and 100")
++
++    product = db.query(Product).filter(Product.id == product_id, Product.company_id == active_company.id).first()
++    if not product:
++        raise HTTPException(status_code=404, detail=f"Product {product_id} not found")
++
++    rate_record = db.query(ProductGstRate).filter(
++        ProductGstRate.product_id == product_id,
++        ProductGstRate.start_date == payload.start_date
++    ).first()
++
++    if rate_record:
++        rate_record.gst_rate = payload.gst_rate
++    else:
++        rate_record = ProductGstRate(
++            product_id=product_id,
++            gst_rate=payload.gst_rate,
++            start_date=payload.start_date,
++        )
++        db.add(rate_record)
++
++    db.commit()
++    db.refresh(rate_record)
++    return rate_record
+diff --git a/backend/src/models/__init__.py b/backend/src/models/__init__.py
+index 8008de9..e38f6d5 100644
+--- a/backend/src/models/__init__.py
++++ b/backend/src/models/__init__.py
+@@ -1,5 +1,5 @@
+ from src.models.user import User
+-from src.models.product import Product
++from src.models.product import Product, ProductGstRate
+ from src.models.inventory import Inventory
+ from src.models.invoice import Invoice, InvoiceItem
+ from src.models.buyer import Buyer
+@@ -14,4 +14,4 @@ from src.models.bom import BillOfMaterial
+ from src.models.production_transaction import ProductionTransaction
+ from src.models.email_log import EmailLog
+ from src.models.company_term import CompanyTerm
+-from src.models.api_key import ApiKey
+\ No newline at end of file
++from src.models.api_key import ApiKey
+diff --git a/backend/src/models/product.py b/backend/src/models/product.py
+index 70fef0b..d4cdb2c 100644
+--- a/backend/src/models/product.py
++++ b/backend/src/models/product.py
+@@ -1,4 +1,4 @@
+-from sqlalchemy import Boolean, Column, DateTime, Integer, String, Numeric, ForeignKey, UniqueConstraint, func
++from sqlalchemy import Boolean, Column, DateTime, Integer, String, Numeric, Date, ForeignKey, UniqueConstraint, func
+ from src.db.base import Base
+ 
+ 
+@@ -25,3 +25,16 @@ class Product(Base):
+     __table_args__ = (
+         UniqueConstraint('company_id', 'sku', name='ux_products_company_id_sku'),
+     )
++
++
++class ProductGstRate(Base):
++    __tablename__ = "product_gst_rates"
++
++    id = Column(Integer, primary_key=True, index=True)
++    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
++    gst_rate = Column(Numeric(5, 2), nullable=False)
++    start_date = Column(Date, nullable=False)
++
++    __table_args__ = (
++        UniqueConstraint('product_id', 'start_date', name='ux_product_gst_rates_product_id_start_date'),
++    )
+diff --git a/backend/src/schemas/product.py b/backend/src/schemas/product.py
+index 64cf04f..fa31e26 100644
+--- a/backend/src/schemas/product.py
++++ b/backend/src/schemas/product.py
+@@ -1,4 +1,4 @@
+-from datetime import datetime
++from datetime import date, datetime
+ from pydantic import BaseModel, field_validator
+ from typing import Optional
+ 
+@@ -99,6 +99,21 @@ class ProductWithInventoryUpdate(BaseModel):
+         return normalize_hsn_sac(value)
+ 
+ 
++class ProductGstRateCreate(BaseModel):
++    gst_rate: float
++    start_date: date
++
++
++class ProductGstRateOut(BaseModel):
++    id: int
++    product_id: int
++    gst_rate: float
++    start_date: date
++
++    class Config:
++        from_attributes = True
++
++
+ class ImportCSVResult(BaseModel):
+     created: int
+     updated: int
+diff --git a/backend/src/services/invoice_processor.py b/backend/src/services/invoice_processor.py
+index 39544f2..2c5c91b 100644
+--- a/backend/src/services/invoice_processor.py
++++ b/backend/src/services/invoice_processor.py
+@@ -1,3 +1,4 @@
++
+ """
+ InvoiceProcessor service — encapsulates invoice payload application, inventory
+ delta calculation, and ledger/item validation that used to live in the route
+@@ -10,7 +11,7 @@ helpers below are kept as thin backward-compatible shims so that any existing
+ call-sites (including tests) continue to work without changes.
+ """
+ 
+-from datetime import datetime
++from datetime import date, datetime
+ from decimal import Decimal, ROUND_HALF_UP
+ 
+ from fastapi import HTTPException
+@@ -21,7 +22,7 @@ from src.models.buyer import Buyer as Ledger
+ from src.models.company import CompanyProfile
+ from src.models.invoice import Invoice, InvoiceItem
+ from src.models.ledger_address import LedgerAddress
+-from src.models.product import Product
++from src.models.product import Product, ProductGstRate
+ from src.schemas.invoice import InvoiceCreate
+ from src.services.gst_tax_service import (
+     assign_invoice_tax_totals,
+@@ -231,6 +232,7 @@ class InvoiceProcessor:
+         self,
+         validated_items: list[tuple],
+         tax_inclusive: bool,
++        invoice_date: datetime | date | None = None,
+     ) -> list[dict]:
+         """Compute per-line tax and total amounts including item-level discounts.
+ 
+@@ -250,7 +252,8 @@ class InvoiceProcessor:
+                 if item_schema.unit_price is not None
+                 else Decimal(str(product.price))
+             )
+-            gst_rate = Decimal(str(product.gst_rate or 0))
++            bill_date = invoice_date if invoice_date is not None else datetime.utcnow()
++            gst_rate = get_product_gst_rate_for_date(self.db, product.id, bill_date)
+ 
+             if tax_inclusive:
+                 line_total = _money(unit_price * quantity_value)
+@@ -444,7 +447,7 @@ class InvoiceProcessor:
+             )
+ 
+         # Calculate per-line totals
+-        line_results = self.calculate_totals(validated, payload.tax_inclusive)
++        line_results = self.calculate_totals(validated, payload.tax_inclusive, invoice_date=invoice.invoice_date)
+ 
+         # Create InvoiceItem ORM objects
+         taxable_total = Decimal("0")
+@@ -568,3 +571,38 @@ class InvoiceProcessor:
+         # No shipping address provided and same_as_billing=False — treat as same
+         invoice.shipping_address = None
+         invoice.shipping_address_label = None
++
++def get_product_gst_rate_for_date(db: Session, product_id: int, bill_date: date | datetime) -> Decimal:
++    if isinstance(bill_date, datetime):
++        b_date = bill_date.date()
++    elif isinstance(bill_date, date):
++        b_date = bill_date
++    else:
++        b_date = datetime.utcnow().date()
++
++    product = db.query(Product).filter(Product.id == product_id).first()
++    if not product:
++        return Decimal("0")
++
++    rates = (
++        db.query(ProductGstRate)
++        .filter(ProductGstRate.product_id == product_id)
++        .order_by(ProductGstRate.start_date.asc())
++        .all()
++    )
++
++    if not rates:
++        return Decimal(str(product.gst_rate or 0))
++
++    min_start_date = rates[0].start_date
++    if b_date < min_start_date:
++        return Decimal(str(product.gst_rate or 0))
++
++    applicable_rate = rates[0]
++    for r in rates:
++        if r.start_date <= b_date:
++            applicable_rate = r
++        else:
++            break
++
++    return Decimal(str(applicable_rate.gst_rate or 0))
+diff --git b/backend/tests/api/test_product_gst_rates_edge_cases.py b/backend/tests/api/test_product_gst_rates_edge_cases.py
+new file mode 100644
+index 0000000..526b86f
+--- /dev/null
++++ b/backend/tests/api/test_product_gst_rates_edge_cases.py
+@@ -0,0 +1,101 @@
++import pytest
++from fastapi.testclient import TestClient
++
++
++def _create_product(client, gst_rate):
++    res = client.post("/api/products/", json={
++        "sku": "ITEMEDGE",
++        "name": "Edge Item",
++        "price": 1000,
++        "gst_rate": gst_rate,
++        "initial_quantity": 100,
++    })
++    assert res.status_code == 200, res.text
++    return res.json()["id"]
++
++
++def _add_rate(client, product_id, gst_rate, start_date):
++    return client.post(f"/api/products/{product_id}/gst-rates", json={
++        "gst_rate": gst_rate,
++        "start_date": start_date,
++    })
++
++
++def _create_ledger(client):
++    res = client.post("/api/ledgers/", json={
++        "name": "Edge Customer",
++        "address": "456 Test St",
++        "phone_number": "9876543210",
++    })
++    assert res.status_code == 200, res.text
++    return res.json()["id"]
++
++
++def _create_invoice(client, product_id, ledger_id, invoice_date):
++    res = client.post("/api/invoices/", json={
++        "ledger_id": ledger_id,
++        "invoice_date": invoice_date,
++        "items": [{"product_id": product_id, "quantity": 1, "unit_price": 1000}],
++    })
++    assert res.status_code == 200, res.text
++    return res.json()
++
++
++def test_invalid_rate_refused(client):
++    product_id = _create_product(client, 10)
++    assert _add_rate(client, product_id, -1, "2025-10-01").status_code >= 400
++    assert _add_rate(client, product_id, 105, "2025-10-01").status_code >= 400
++
++
++def test_multiple_rate_changes_and_replacement(client):
++    product_id = _create_product(client, 5)
++    ledger_id = _create_ledger(client)
++
++    # Add rates
++    assert _add_rate(client, product_id, 12, "2025-06-01").status_code < 300
++    assert _add_rate(client, product_id, 18, "2025-09-01").status_code < 300
++    # Replace rate on 2025-09-01
++    assert _add_rate(client, product_id, 20, "2025-09-01").status_code < 300
++
++    # Before first start date (uses base rate 5%)
++    inv1 = _create_invoice(client, product_id, ledger_id, "2025-05-15")
++    assert inv1["items"][0]["gst_rate"] == 5
++
++    # On first start date (12%)
++    inv2 = _create_invoice(client, product_id, ledger_id, "2025-06-01")
++    assert inv2["items"][0]["gst_rate"] == 12
++
++    # Between first and second start date
++    inv3 = _create_invoice(client, product_id, ledger_id, "2025-07-15")
++    assert inv3["items"][0]["gst_rate"] == 12
++
++    # On second start date (replaced with 20%)
++    inv4 = _create_invoice(client, product_id, ledger_id, "2025-09-01")
++    assert inv4["items"][0]["gst_rate"] == 20
++
++    # After second start date
++    inv5 = _create_invoice(client, product_id, ledger_id, "2025-10-10")
++    assert inv5["items"][0]["gst_rate"] == 20
++
++
++def test_editing_invoice_recalculates_tax_with_new_rate(client):
++    product_id = _create_product(client, 10)
++    ledger_id = _create_ledger(client)
++
++    # Create invoice on 2025-10-05 (uses 10% rate initially)
++    inv = _create_invoice(client, product_id, ledger_id, "2025-10-05")
++    assert inv["total_tax_amount"] == 100
++
++    # Add 25% rate starting on 2025-10-01 (added AFTER invoice was saved)
++    assert _add_rate(client, product_id, 25, "2025-10-01").status_code < 300
++
++    # Edit invoice without changing date -> should use 25% rate now (Rule 5)
++    edit_res = client.put(f"/api/invoices/{inv['id']}", json={
++        "ledger_id": ledger_id,
++        "invoice_date": "2025-10-05",
++        "items": [{"product_id": product_id, "quantity": 1, "unit_price": 1000}],
++    })
++    assert edit_res.status_code == 200, edit_res.text
++    updated = edit_res.json()
++    assert updated["items"][0]["gst_rate"] == 25
++    assert updated["total_tax_amount"] == 250

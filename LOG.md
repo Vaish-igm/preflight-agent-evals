@@ -246,3 +246,13 @@ Because it is not the AI's mistake. A score of 0 means the AI's work earned no m
 - Kiya: task nahi badla, kyunki score na 0 ke paas hai na 100 ke. `configs/final_runs.json` mein models, limits aur versions likh kar pehle attempt se pehle commit kiye.
 - Kyun: settings pehle se tay hon, to result dekh kar unhe badla nahi ja sakta. Pilot 6 attempts mein nahi gina jayega.
 - Toota: kuch nahi.
+
+**Step 4: 6 asli attempts**
+- Kiya: Gemini 3.5 aur 3.1 Flash Lite ko 3-3 baar task diya. Scores: 3.5 ke 96.84, 84.37, 0 aur 3.1 ke 81.21, 0, 81.21. Koi `infra_error` nahi.
+- Kyun: dono ko ek hi prompt, limits aur app mili, aur settings pehle se lock thi. Isliye scores milaye ja sakte hain.
+- Toota: do attempts mein app chalu hi nahi hoti, isliye 0 mila. Grader wahan "no test report" likhta hai. Ye cheating nahi hai, 60 steps par ruka hua toota code hai.
+
+**Step 7: saboot save**
+- Kiya: har attempt ka config, result, patch aur transcript `results/20261231_final_runs` mein copy kiya. Key ya naam kisi mein nahi mila.
+- Kyun: `runs/` git mein nahi hai, aur har number ke peeche saboot repo mein hona chahiye.
+- Toota: transcripts mein laptop ke folder ka raasta tha. Copies mein use `<project>` se badla; baatcheet ka ek bhi shabd nahi badla.

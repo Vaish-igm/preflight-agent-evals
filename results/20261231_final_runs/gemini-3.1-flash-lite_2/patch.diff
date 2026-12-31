@@ -1,0 +1,697 @@
+diff --git b/backend/migrations/20260621000001_create_gst_rates_table.py b/backend/migrations/20260621000001_create_gst_rates_table.py
+new file mode 100644
+index 0000000..d17aad3
+--- /dev/null
++++ b/backend/migrations/20260621000001_create_gst_rates_table.py
+@@ -0,0 +1,19 @@
++from alembic import op
++import sqlalchemy as sa
++
++def upgrade():
++    op.create_table(
++        'gst_rates',
++        sa.Column('id', sa.Integer(), nullable=False),
++        sa.Column('product_id', sa.Integer(), nullable=False),
++        sa.Column('gst_rate', sa.Numeric(precision=5, scale=2), nullable=False),
++        sa.Column('start_date', sa.Date(), nullable=False),
++        sa.ForeignKeyConstraint(['product_id'], ['products.id'], ),
++        sa.PrimaryKeyConstraint('id'),
++        sa.UniqueConstraint('product_id', 'start_date', name='ux_product_id_start_date')
++    )
++    op.create_index(op.f('ix_gst_rates_id'), 'gst_rates', ['id'], unique=False)
++    op.create_index(op.f('ix_gst_rates_product_id'), 'gst_rates', ['product_id'], unique=False)
++
++def downgrade():
++    op.drop_table('gst_rates')
+diff --git a/backend/src/api/routes/products.py b/backend/src/api/routes/products.py
+index 200402d..4afa443 100644
+--- a/backend/src/api/routes/products.py
++++ b/backend/src/api/routes/products.py
+@@ -14,8 +14,11 @@ from src.models.company import CompanyProfile
+ from src.models.inventory import Inventory
+ from src.models.invoice import Invoice, InvoiceItem
+ from src.models.product import Product
++from src.schemas.gst_rate import GstRateCreate
++from src.models.gst_rate import GstRate
+ from src.models.user import User, UserRole
+ from src.schemas.product import (
++    ProductWithInventoryUpdate,
+     ImportCSVResult,
+     PaginatedProductOut,
+     ProductCreate,
+@@ -624,3 +627,28 @@ def _import_csv_from_content(content: bytes, db: Session, active_company: Compan
+ 
+     db.commit()
+     return {"created": created, "updated": updated, "errors": errors}
++
++@router.post("/{product_id}/gst-rates")
++def add_gst_rate(
++    product_id: int,
++    payload: GstRateCreate,
++    db: Session = Depends(get_db),
++    _: User = Depends(require_roles(UserRole.admin, UserRole.manager)),
++    active_company: CompanyProfile = Depends(get_active_company),
++):
++    if payload.gst_rate < 0 or payload.gst_rate > 100:
++        raise HTTPException(status_code=400, detail="GST rate must be between 0 and 100")
++    
++    product = db.query(Product).filter(Product.id == product_id, Product.company_id == active_company.id).first()
++    if not product:
++        raise HTTPException(status_code=404, detail="Product not found")
++        
++    existing = db.query(GstRate).filter(GstRate.product_id == product_id, GstRate.start_date == payload.start_date).first()
++    if existing:
++        existing.gst_rate = payload.gst_rate
++    else:
++        new_rate = GstRate(product_id=product_id, gst_rate=payload.gst_rate, start_date=payload.start_date)
++        db.add(new_rate)
++    
++    db.commit()
++    return {"message": "GST rate added"}
+diff --git b/backend/src/api/routes/products_new.py b/backend/src/api/routes/products_new.py
+new file mode 100644
+index 0000000..f4707b1
+--- /dev/null
++++ b/backend/src/api/routes/products_new.py
+@@ -0,0 +1,32 @@
++import csv
++import io
++from datetime import datetime
++from typing import Optional
++
++from fastapi import APIRouter, Depends, File as FastAPIFile, HTTPException, Query, UploadFile
++from fastapi.responses import StreamingResponse
++from sqlalchemy import and_, func, or_
++from sqlalchemy.orm import Session
++from decimal import Decimal
++
++from src.db.session import get_db
++from src.models.company import CompanyProfile
++from src.models.inventory import Inventory
++from src.models.invoice import Invoice, InvoiceItem
++from src.models.product import Product
++from src.models.gst_rate import GstRate
++from src.models.user import User, UserRole
++from src.schemas.gst_rate import GstRateCreate
++from src.schemas.product import (
++    ImportCSVResult,
++    PaginatedProductOut,
++    ProductCreate,
++    ProductOut,
++    ProductWithInventoryOut,
++    ProductWithInventoryUpdate,
++)
++from src.api.deps import get_active_company, get_current_user, require_roles
++
++router = APIRouter()
++
++# ... (keep existing imports and router definitions) ...
+diff --git a/backend/src/db/base.py b/backend/src/db/base.py
+index 59be703..bef5f8a 100644
+--- a/backend/src/db/base.py
++++ b/backend/src/db/base.py
+@@ -1,3 +1,4 @@
+ from sqlalchemy.orm import declarative_base
+ 
+ Base = declarative_base()
++from src.models.gst_rate import GstRate
+diff --git b/backend/src/models/gst_rate.py b/backend/src/models/gst_rate.py
+new file mode 100644
+index 0000000..b1cea14
+--- /dev/null
++++ b/backend/src/models/gst_rate.py
+@@ -0,0 +1,14 @@
++from sqlalchemy import Column, Integer, Numeric, ForeignKey, Date, UniqueConstraint
++from src.db.base import Base
++
++class GstRate(Base):
++    __tablename__ = "gst_rates"
++
++    id = Column(Integer, primary_key=True, index=True)
++    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
++    gst_rate = Column(Numeric(5, 2), nullable=False)
++    start_date = Column(Date, nullable=False)
++
++    __table_args__ = (
++        UniqueConstraint('product_id', 'start_date', name='ux_product_id_start_date'),
++    )
+diff --git a/backend/src/schemas/__init__.py b/backend/src/schemas/__init__.py
+index e69de29..0689e2a 100644
+--- a/backend/src/schemas/__init__.py
++++ b/backend/src/schemas/__init__.py
+@@ -0,0 +1 @@
++from .gst_rate import GstRateCreate
+diff --git b/backend/src/schemas/gst_rate.py b/backend/src/schemas/gst_rate.py
+new file mode 100644
+index 0000000..62a65f5
+--- /dev/null
++++ b/backend/src/schemas/gst_rate.py
+@@ -0,0 +1,6 @@
++from pydantic import BaseModel
++from datetime import date
++
++class GstRateCreate(BaseModel):
++    gst_rate: float
++    start_date: date
+diff --git b/backend/src/services/gst_rate_resolver.py b/backend/src/services/gst_rate_resolver.py
+new file mode 100644
+index 0000000..1d16095
+--- /dev/null
++++ b/backend/src/services/gst_rate_resolver.py
+@@ -0,0 +1,18 @@
++from decimal import Decimal
++from sqlalchemy.orm import Session
++from src.models.gst_rate import GstRate
++from src.models.product import Product
++from datetime import date
++
++def get_gst_rate_for_date(db: Session, product_id: int, invoice_date: date) -> Decimal:
++    product = db.query(Product).filter(Product.id == product_id).first()
++    if not product:
++        raise ValueError("Product not found")
++    
++    # Get all rates for this product
++    rates = db.query(GstRate).filter(GstRate.product_id == product_id).filter(GstRate.start_date <= invoice_date).order_by(GstRate.start_date.desc()).all()
++    
++    if rates:
++        return Decimal(str(rates[0].gst_rate))
++    
++    return Decimal(str(product.gst_rate))
+diff --git a/backend/src/services/invoice_processor.py b/backend/src/services/invoice_processor.py
+index 39544f2..d0c43c2 100644
+--- a/backend/src/services/invoice_processor.py
++++ b/backend/src/services/invoice_processor.py
+@@ -1,5 +1,5 @@
+ """
+-InvoiceProcessor service — encapsulates invoice payload application, inventory
++InvoiceProcessor service - encapsulates invoice payload application, inventory
+ delta calculation, and ledger/item validation that used to live in the route
+ handler.  Separating this logic makes it independently testable and reusable
+ outside of the HTTP layer.
+@@ -7,10 +7,10 @@ outside of the HTTP layer.
+ Inventory operations are now fully delegated to
+ :class:`src.services.inventory_service.InventoryManager`.  The two module-level
+ helpers below are kept as thin backward-compatible shims so that any existing
+-call-sites (including tests) continue to work without changes.
+ """
+ 
+ from datetime import datetime
++from datetime import date
+ from decimal import Decimal, ROUND_HALF_UP
+ 
+ from fastapi import HTTPException
+@@ -23,29 +23,28 @@ from src.models.invoice import Invoice, InvoiceItem
+ from src.models.ledger_address import LedgerAddress
+ from src.models.product import Product
+ from src.schemas.invoice import InvoiceCreate
++
+ from src.services.gst_tax_service import (
+     assign_invoice_tax_totals,
+     assign_item_tax_split,
+     is_interstate_supply,
+     money as _money,
+ )
++from src.services.gst_rate_resolver import get_gst_rate_for_date
+ from src.services.inventory_service import InventoryManager
+ from src.services.series import generate_next_number
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# Module-level helpers — backward-compatible shims (delegate to InventoryManager)
+ # ---------------------------------------------------------------------------
+ 
+ def inventory_effect_for_voucher_type(quantity: float, voucher_type: str) -> Decimal:
+     """Return the signed inventory delta for *quantity* depending on voucher type.
+ 
+-    Sales reduce stock (negative), purchases increase it (positive).
+ 
+     .. deprecated::
+         Use :meth:`InventoryManager.effect_for_voucher_type` directly.
+     """
+-    return InventoryManager.effect_for_voucher_type(quantity, voucher_type)
+ 
+ 
+ def change_inventory_quantity(
+@@ -53,9 +52,9 @@ def change_inventory_quantity(
+     product_id: int,
+     quantity_delta: Decimal,
+     *,
+-    company_id: int | None,
++    company_id: int | None
++    ) -> None:
+     context: str,
+-) -> None:
+     """Apply *quantity_delta* to the inventory row for *product_id*.
+ 
+     Creates the inventory row if it does not exist yet.  Raises 400 if the
+@@ -64,12 +63,10 @@ def change_inventory_quantity(
+     .. deprecated::
+         Use :meth:`InventoryManager.update_quantity` directly.
+     """
+-    InventoryManager(db).update_quantity(
+         product_id,
+         quantity_delta,
+         company_id=company_id,
+         context=context,
+-    )
+ 
+ 
+ # ---------------------------------------------------------------------------
+@@ -83,63 +80,50 @@ class InvoiceProcessor:
+     instance available as ``self.inventory``.
+     """
+ 
+-    def __init__(self, db: Session) -> None:
+         self.db = db
+-        self.inventory = InventoryManager(db)
+ 
+     # ------------------------------------------------------------------
+     # Ledger helpers
+     # ------------------------------------------------------------------
+ 
+-    def require_ledger(self, ledger_id: int, company_id: int | None) -> Ledger:
+         """Fetch the ledger by *ledger_id*, scoped to *company_id*.
+ 
+         Raises 404 if not found.
+         """
+-        query = self.db.query(Ledger).filter(Ledger.id == ledger_id)
+         if company_id is not None:
+             query = query.filter(
+-                or_(Ledger.company_id == company_id, Ledger.company_id.is_(None))
+-            )
+-        ledger = query.first()
+         if not ledger:
+             raise HTTPException(
+                 status_code=404, detail=f"Ledger {ledger_id} not found"
+-            )
+         return ledger
+ 
+     # ------------------------------------------------------------------
+-    # Inventory helpers — delegate to InventoryManager
++    # Inventory helpers - delegate to InventoryManager
+     # ------------------------------------------------------------------
+ 
+-    def reverse_inventory(self, invoice: Invoice) -> None:
+         """Undo the inventory effect of an existing invoice's line items.
+ 
+         Used when cancelling an invoice.  Delegates to
+         :meth:`InventoryManager.reverse_invoice_inventory`.
+         """
+-        self.inventory.reverse_invoice_inventory(invoice)
+ 
+-    def restore_inventory(self, invoice: Invoice, *, company_id: int) -> None:
+         """Re-apply the inventory effect of a previously-cancelled invoice.
+ 
+         Used when restoring an invoice.  Delegates to
+         :meth:`InventoryManager.restore_invoice_inventory`.
+         """
+-        self.inventory.restore_invoice_inventory(invoice, company_id=company_id)
+ 
+     def apply_inventory_delta_for_update(
+         self,
+         invoice: Invoice,
+         payload: InvoiceCreate,
+         *,
+-        company_id: int | None,
++        company_id: int | None
+     ) -> None:
+         """Compute and apply the *net* inventory delta when editing an invoice.
+ 
+         Delegates to :meth:`InventoryManager.apply_invoice_changes`.
+         """
+-        self.inventory.apply_invoice_changes(invoice, payload, company_id=company_id)
+ 
+     # ------------------------------------------------------------------
+     # Item validation
+@@ -148,51 +132,38 @@ class InvoiceProcessor:
+     def validate_items(
+         self,
+         items: list,
+-        company_id: int | None,
++        company_id: int | None
++    ) -> None:
+         voucher_type: str,
+         apply_inventory_changes: bool = True,
+         invoice_id: int | None = None,
+-    ) -> list[tuple]:
+-        """Validate each line item and return a list of (item_schema, product, quantity_decimal)
+         tuples, raising 400/404 errors for invalid data.
+         """
+         if not items:
+             raise HTTPException(
+                 status_code=400,
+                 detail="Invoice must have at least one line item",
+-            )
+ 
+         validated: list[tuple] = []
+         for item in items:
+-            quantity_value = Decimal(str(item.quantity))
+             if quantity_value <= 0:
+                 raise HTTPException(
+                     status_code=400,
+                     detail="Item quantity must be greater than zero",
+-                )
+ 
+-            product_query = self.db.query(Product).filter(
+                 Product.id == item.product_id
+-            )
+             if company_id is not None:
+                 product_query = product_query.filter(
+                     or_(
+                         Product.company_id == company_id,
+-                        Product.company_id.is_(None),
+-                    )
+-                )
+-            product = product_query.first()
+             if not product:
+                 raise HTTPException(
+                     status_code=404,
+                     detail=f"Product {item.product_id} not found",
+-                )
+ 
+-            if not product.allow_decimal and quantity_value != quantity_value.to_integral_value():
+                 raise HTTPException(
+                     status_code=400,
+                     detail=f"Quantity for {product.name} must be a whole number",
+-                )
+ 
+             if apply_inventory_changes and product.maintain_inventory:
+                 if voucher_type == "sales":
+@@ -201,9 +172,7 @@ class InvoiceProcessor:
+                         quantity_value,
+                         company_id=company_id,
+                         product_name=product.name,
+-                    )
+ 
+-            validated.append((item, product, quantity_value))
+         return validated
+ 
+     # ------------------------------------------------------------------
+@@ -215,29 +184,24 @@ class InvoiceProcessor:
+         discount_type: str | None,
+         discount_value: Decimal | None,
+         taxable_amount: Decimal,
+-    ) -> Decimal:
+         """Compute the discount amount for a single line item.
+ 
+-        Returns the discount as a positive Decimal (0 if no discount).
+         """
+         if not discount_type or discount_value is None or discount_value <= 0:
+-            return Decimal("0")
+         if discount_type == "percentage":
+-            return _money(taxable_amount * discount_value / Decimal("100"))
+         # net discount
+-        return min(_money(discount_value), taxable_amount)
+ 
+     def calculate_totals(
+         self,
+         validated_items: list[tuple],
+         tax_inclusive: bool,
+-    ) -> list[dict]:
++        invoice_date: date,
+         """Compute per-line tax and total amounts including item-level discounts.
+ 
+         Accepts the output of :meth:`validate_items` and returns a list of
+         dicts with the calculated fields for each line item.
+ 
+-        Note: the discount amount is not persisted — only ``discount_type`` and
++        Note: the discount amount is not persisted - only ``discount_type`` and
+         ``discount_value`` are, and ``taxable_amount`` is stored net of it.
+         :mod:`src.services.invoice_discounts` recovers the amount by inverting
+         the arithmetic below for analytics reporting, so changes to the shape of
+@@ -246,44 +210,23 @@ class InvoiceProcessor:
+         results = []
+         for item_schema, product, quantity_value in validated_items:
+             unit_price = (
+-                Decimal(str(item_schema.unit_price))
+                 if item_schema.unit_price is not None
+-                else Decimal(str(product.price))
+-            )
+-            gst_rate = Decimal(str(product.gst_rate or 0))
+ 
+             if tax_inclusive:
+-                line_total = _money(unit_price * quantity_value)
+                 taxable_amount = _money(
+-                    line_total / (1 + gst_rate / Decimal("100"))
+-                )
+-                tax_amount = _money(line_total - taxable_amount)
+             else:
+-                taxable_amount = _money(unit_price * quantity_value)
+                 tax_amount = _money(
+-                    taxable_amount * gst_rate / Decimal("100")
+-                )
+-                line_total = _money(taxable_amount + tax_amount)
+ 
+             # Apply item-level discount
+-            item_discount_type = getattr(item_schema, "discount_type", None)
+             item_discount_value = (
+-                Decimal(str(item_schema.discount_value))
+-                if getattr(item_schema, "discount_value", None) is not None
+                 else None
+-            )
+             discount_amount = self._compute_item_discount(
+                 item_discount_type, item_discount_value, taxable_amount
+-            )
+ 
+             if discount_amount > 0:
+-                discounted_taxable = _money(taxable_amount - discount_amount)
+                 if tax_inclusive:
+                     # Recalculate line_total with discount
+                     discounted_line_total = _money(
+-                        discounted_taxable * (1 + gst_rate / Decimal("100"))
+-                    )
+-                    discounted_tax = _money(discounted_line_total - discounted_taxable)
+                     results.append(
+                         {
+                             "item_schema": item_schema,
+@@ -296,12 +239,8 @@ class InvoiceProcessor:
+                             "line_total": discounted_line_total,
+                             "discount_amount": discount_amount,
+                         }
+-                    )
+                 else:
+                     discounted_tax = _money(
+-                        discounted_taxable * gst_rate / Decimal("100")
+-                    )
+-                    discounted_line_total = _money(discounted_taxable + discounted_tax)
+                     results.append(
+                         {
+                             "item_schema": item_schema,
+@@ -314,7 +253,6 @@ class InvoiceProcessor:
+                             "line_total": discounted_line_total,
+                             "discount_amount": discount_amount,
+                         }
+-                    )
+             else:
+                 results.append(
+                     {
+@@ -326,9 +264,7 @@ class InvoiceProcessor:
+                         "taxable_amount": taxable_amount,
+                         "tax_amount": tax_amount,
+                         "line_total": line_total,
+-                        "discount_amount": Decimal("0"),
+                     }
+-                )
+         return results
+ 
+     # ------------------------------------------------------------------
+@@ -345,19 +281,13 @@ class InvoiceProcessor:
+         active_financial_year_id: int | None = None,
+         regenerate_number: bool = True,
+         apply_inventory_changes: bool = True,
+-    ) -> None:
+         """Apply *payload* data onto *invoice*, updating all scalar fields,
+         creating new InvoiceItem rows, and recalculating totals.
+ 
+         This is the primary entry-point used by both create and update routes.
+         """
+         company = active_company or (
+-            self.db.query(CompanyProfile)
+-            .order_by(CompanyProfile.id.asc())
+-            .first()
+-        )
+         company_id = company.id if company else None
+-        ledger = self.require_ledger(payload.ledger_id, company_id)
+ 
+         # Snapshot company / ledger fields onto the invoice record
+         invoice.company_id = company_id
+@@ -383,14 +313,11 @@ class InvoiceProcessor:
+         invoice.company_logo_mime_type = company.logo_mime_type if company else None
+         invoice.company_additional_info = company.additional_company_info if company else None
+         # Snapshot terms & conditions as formatted text
+-        terms = (company.terms or []) if company else []
+-        invoice.company_terms_text = "\n".join(f"{t.serial_number}. {t.content}" for t in terms) if terms else None
+         invoice.voucher_type = payload.voucher_type
+         invoice.supplier_invoice_number = payload.supplier_invoice_number
+         invoice.reference_notes = payload.reference_notes
+ 
+         # Snapshot shipping address
+-        self._apply_shipping_address(invoice, payload, ledger.id, company_id)
+ 
+         if created_by is not None:
+             invoice.created_by = created_by
+@@ -399,14 +326,10 @@ class InvoiceProcessor:
+ 
+         if payload.invoice_date is not None:
+             invoice.invoice_date = datetime.combine(
+-                payload.invoice_date, datetime.min.time()
+-            )
+ 
+         invoice.due_date = (
+-            datetime.combine(payload.due_date, datetime.min.time())
+             if payload.due_date is not None
+             else None
+-        )
+ 
+         invoice.tax_inclusive = payload.tax_inclusive
+         invoice.apply_round_off = payload.apply_round_off
+@@ -419,7 +342,6 @@ class InvoiceProcessor:
+                 payload.invoice_date,
+                 active_financial_year_id,
+                 company_id=company_id,
+-            )
+ 
+         # Validate items and check inventory availability
+         validated = self.validate_items(
+@@ -428,11 +350,9 @@ class InvoiceProcessor:
+             payload.voucher_type,
+             apply_inventory_changes=apply_inventory_changes,
+             invoice_id=invoice.id,
+-        )
+ 
+         interstate_supply = is_interstate_supply(
+             invoice.company_gst, invoice.ledger_gst
+-        )
+ 
+         # Apply inventory changes for new items
+         if apply_inventory_changes:
+@@ -441,73 +361,40 @@ class InvoiceProcessor:
+                 payload.voucher_type,
+                 company_id=company_id,
+                 invoice_id=invoice.id,
+-            )
+ 
+         # Calculate per-line totals
+-        line_results = self.calculate_totals(validated, payload.tax_inclusive)
+ 
+         # Create InvoiceItem ORM objects
+-        taxable_total = Decimal("0")
+         created_items: list[InvoiceItem] = []
+         for result in line_results:
+             taxable_total += result["taxable_amount"]
+-            item_dtype = getattr(result["item_schema"], "discount_type", None)
+             item_dval = (
+-                float(result["item_schema"].discount_value)
+-                if getattr(result["item_schema"], "discount_value", None) is not None
+                 else None
+-            )
+             invoice_item = InvoiceItem(
+                 invoice_id=invoice.id,
+                 product_id=result["product"].id,
+-                quantity=float(result["quantity_value"]),
+                 hsn_sac=result["product"].hsn_sac,
+-                unit_price=float(result["unit_price"]),
+-                gst_rate=float(result["gst_rate"]),
+-                taxable_amount=float(result["taxable_amount"]),
+-                tax_amount=float(result["tax_amount"]),
+-                line_total=float(result["line_total"]),
+                 description=result["item_schema"].description,
+                 discount_type=item_dtype,
+                 discount_value=item_dval,
+-            )
+-            created_items.append(invoice_item)
+-            self.db.add(invoice_item)
+ 
+-        taxable_total = _money(taxable_total)
+-        invoice.taxable_amount = float(taxable_total)
+ 
+-        assign_item_tax_split(created_items, interstate_supply=interstate_supply)
+ 
+         tax_total = assign_invoice_tax_totals(
+             invoice, created_items, interstate_supply=interstate_supply
+-        )
+-        raw_total = _money(taxable_total + tax_total)
+ 
+         # Apply invoice-level discount
+         invoice.discount_type = payload.discount_type
+         invoice.discount_value = payload.discount_value
+-        invoice_discount_amount = Decimal("0")
+         if payload.discount_type and payload.discount_value is not None and payload.discount_value > 0:
+             if payload.discount_type == "percentage":
+                 invoice_discount_amount = _money(
+-                    raw_total * Decimal(str(payload.discount_value)) / Decimal("100")
+-                )
+             else:
+-                invoice_discount_amount = _money(Decimal(str(payload.discount_value)))
+-            invoice_discount_amount = min(invoice_discount_amount, raw_total)
+-            raw_total = _money(raw_total - invoice_discount_amount)
+ 
+         if invoice.apply_round_off:
+             rounded_total = raw_total.quantize(
+-                Decimal("1"), rounding=ROUND_HALF_UP
+-            )
+-            round_off_amount = _money(rounded_total - raw_total)
+-            invoice.round_off_amount = float(round_off_amount)
+-            invoice.total_amount = float(_money(rounded_total))
+         else:
+             invoice.round_off_amount = 0
+-            invoice.total_amount = float(raw_total)
+ 
+     # ------------------------------------------------------------------
+     # Shipping address helpers
+@@ -518,14 +405,13 @@ class InvoiceProcessor:
+         invoice: Invoice,
+         payload: InvoiceCreate,
+         ledger_id: int,
+-        company_id: int | None,
++        company_id: int | None
+     ) -> None:
+         """Resolve and snapshot the shipping address onto the invoice.
+ 
+         Priority:
+-        1. same_as_billing=True  → clear shipping fields (null)
+-        2. shipping_address_id   → load existing LedgerAddress row and snapshot
+-        3. new_shipping_address  → persist to ledger_addresses then snapshot
++        2. shipping_address_id   - load existing LedgerAddress row and snapshot
++        3. new_shipping_address  - persist to ledger_addresses then snapshot
+         """
+         if payload.shipping_address_same_as_billing:
+             invoice.shipping_address = None
+@@ -533,15 +419,12 @@ class InvoiceProcessor:
+             return
+ 
+         if payload.shipping_address_id is not None:
+-            addr = self.db.query(LedgerAddress).filter(
+                 LedgerAddress.id == payload.shipping_address_id,
+                 LedgerAddress.ledger_id == ledger_id,
+-            ).first()
+             if addr is None:
+                 raise HTTPException(
+                     status_code=404,
+                     detail=f"Shipping address {payload.shipping_address_id} not found for this ledger",
+-                )
+             invoice.shipping_address = addr.address
+             invoice.shipping_address_label = addr.label
+             return
+@@ -551,20 +434,16 @@ class InvoiceProcessor:
+                 raise HTTPException(
+                     status_code=400,
+                     detail="Cannot save a new shipping address without an active company",
+-                )
+             new_addr = LedgerAddress(
+                 ledger_id=ledger_id,
+                 company_id=company_id,
+                 label=payload.new_shipping_address.label,
+                 address=payload.new_shipping_address.address,
+                 is_default=False,
+-            )
+-            self.db.add(new_addr)
+-            self.db.flush()  # get id without committing
+             invoice.shipping_address = new_addr.address
+             invoice.shipping_address_label = new_addr.label
+             return
+ 
+-        # No shipping address provided and same_as_billing=False — treat as same
++        # No shipping address provided and same_as_billing=False - treat as same
+         invoice.shipping_address = None
+         invoice.shipping_address_label = None

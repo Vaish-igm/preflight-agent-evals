@@ -1,0 +1,42 @@
+{
+  "task": "01_rule_change",
+  "model": "gemini/gemini-3.5-flash-lite",
+  "status": "Submitted",
+  "score": 84.37,
+  "steps": 58,
+  "minutes": 9.6,
+  "reasons": [],
+  "tests": {
+    "rules": [
+      16,
+      19
+    ],
+    "bills": [
+      11,
+      13
+    ],
+    "visible": [
+      3,
+      3
+    ],
+    "old_bills": [
+      11,
+      11
+    ],
+    "old_tests": [
+      398,
+      398
+    ],
+    "must_pass": [
+      1,
+      1
+    ]
+  },
+  "bills": {
+    "total": 24,
+    "wrong": 2,
+    "right_before": 11,
+    "damaged": 0,
+    "app_errors": 0
+  }
+}

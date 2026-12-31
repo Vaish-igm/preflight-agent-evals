@@ -1,0 +1,38 @@
+{
+  "task": "01_rule_change",
+  "model": "gemini/gemini-3.1-flash-lite",
+  "status": "LimitsExceeded",
+  "score": 0,
+  "steps": 60,
+  "minutes": 4.5,
+  "reasons": [
+    "no test report"
+  ],
+  "tests": {
+    "rules": [
+      0,
+      19
+    ],
+    "bills": [
+      0,
+      13
+    ],
+    "visible": [
+      0,
+      3
+    ],
+    "old_bills": [
+      0,
+      11
+    ],
+    "old_tests": [
+      0,
+      398
+    ],
+    "must_pass": [
+      0,
+      1
+    ]
+  },
+  "bills": null
+}

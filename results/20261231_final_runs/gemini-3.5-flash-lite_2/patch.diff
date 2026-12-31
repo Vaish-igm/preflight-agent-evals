@@ -1,0 +1,324 @@
+diff --git b/backend/migrations/20260621000001_create_product_gst_rates_table.py b/backend/migrations/20260621000001_create_product_gst_rates_table.py
+new file mode 100644
+index 0000000..18d98b9
+--- /dev/null
++++ b/backend/migrations/20260621000001_create_product_gst_rates_table.py
+@@ -0,0 +1,30 @@
++"""
++Create product_gst_rates table
++"""
++
++from sqlalchemy import text
++
++
++def _table_exists(conn, table: str) -> bool:
++    r = conn.execute(text(
++        "SELECT 1 FROM information_schema.tables WHERE table_name = :t"
++    ), {"t": table}).fetchone()
++    return r is not None
++
++
++def up(conn) -> None:
++    if not _table_exists(conn, "product_gst_rates"):
++        conn.execute(text("""
++            CREATE TABLE product_gst_rates (
++                id          SERIAL PRIMARY KEY,
++                product_id  INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
++                gst_rate    NUMERIC(5, 2) NOT NULL,
++                start_date  DATE NOT NULL,
++                CONSTRAINT ux_product_gst_rates_product_start UNIQUE (product_id, start_date)
++            )
++        """))
++    conn.execute(text("CREATE INDEX IF NOT EXISTS idx_product_gst_rates_product_id ON product_gst_rates(product_id)"))
++
++
++def down(conn) -> None:
++    conn.execute(text("DROP TABLE IF EXISTS product_gst_rates"))
+diff --git a/backend/src/api/routes/products.py b/backend/src/api/routes/products.py
+index 200402d..b31b12e 100644
+--- a/backend/src/api/routes/products.py
++++ b/backend/src/api/routes/products.py
+@@ -15,10 +15,13 @@ from src.models.inventory import Inventory
+ from src.models.invoice import Invoice, InvoiceItem
+ from src.models.product import Product
+ from src.models.user import User, UserRole
++from src.models.product_gst_rate import ProductGstRate
+ from src.schemas.product import (
+     ImportCSVResult,
+     PaginatedProductOut,
+     ProductCreate,
++    ProductGstRateCreate,
++    ProductGstRateOut,
+     ProductOut,
+     ProductWithInventoryOut,
+     ProductWithInventoryUpdate,
+@@ -624,3 +627,45 @@ def _import_csv_from_content(content: bytes, db: Session, active_company: Compan
+ 
+     db.commit()
+     return {"created": created, "updated": updated, "errors": errors}
++
++
++@router.post("/{product_id}/gst-rates", response_model=ProductGstRateOut)
++def add_product_gst_rate(
++    product_id: int,
++    payload: ProductGstRateCreate,
++    db: Session = Depends(get_db),
++    _: User = Depends(require_roles(UserRole.admin, UserRole.manager)),
++    active_company: CompanyProfile = Depends(get_active_company),
++):
++    if payload.gst_rate < 0 or payload.gst_rate > 100:
++        raise HTTPException(status_code=400, detail="GST rate must be between 0 and 100")
++
++    product_query = db.query(Product).filter(Product.id == product_id)
++    if active_company is not None:
++        product_query = product_query.filter(
++            or_(Product.company_id == active_company.id, Product.company_id.is_(None))
++        )
++    product = product_query.first()
++    if not product:
++        raise HTTPException(status_code=404, detail=f"Product {product_id} not found")
++
++    existing = db.query(ProductGstRate).filter(
++        ProductGstRate.product_id == product_id,
++        ProductGstRate.start_date == payload.start_date
++    ).first()
++
++    if existing:
++        existing.gst_rate = payload.gst_rate
++        db.commit()
++        db.refresh(existing)
++        return existing
++    else:
++        new_rate = ProductGstRate(
++            product_id=product_id,
++            gst_rate=payload.gst_rate,
++            start_date=payload.start_date,
++        )
++        db.add(new_rate)
++        db.commit()
++        db.refresh(new_rate)
++        return new_rate
+diff --git a/backend/src/models/__init__.py b/backend/src/models/__init__.py
+index 8008de9..8506085 100644
+--- a/backend/src/models/__init__.py
++++ b/backend/src/models/__init__.py
+@@ -1,5 +1,6 @@
+ from src.models.user import User
+ from src.models.product import Product
++from src.models.product_gst_rate import ProductGstRate
+ from src.models.inventory import Inventory
+ from src.models.invoice import Invoice, InvoiceItem
+ from src.models.buyer import Buyer
+@@ -14,4 +15,4 @@ from src.models.bom import BillOfMaterial
+ from src.models.production_transaction import ProductionTransaction
+ from src.models.email_log import EmailLog
+ from src.models.company_term import CompanyTerm
+-from src.models.api_key import ApiKey
+\ No newline at end of file
++from src.models.api_key import ApiKey
+diff --git b/backend/src/models/product_gst_rate.py b/backend/src/models/product_gst_rate.py
+new file mode 100644
+index 0000000..6bbb78c
+--- /dev/null
++++ b/backend/src/models/product_gst_rate.py
+@@ -0,0 +1,15 @@
++from sqlalchemy import Column, Date, Integer, Numeric, ForeignKey, UniqueConstraint
++from src.db.base import Base
++
++
++class ProductGstRate(Base):
++    __tablename__ = "product_gst_rates"
++
++    id = Column(Integer, primary_key=True, index=True)
++    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
++    gst_rate = Column(Numeric(5, 2), nullable=False)
++    start_date = Column(Date, nullable=False)
++
++    __table_args__ = (
++        UniqueConstraint('product_id', 'start_date', name='ux_product_gst_rates_product_start'),
++    )
+diff --git a/backend/src/schemas/product.py b/backend/src/schemas/product.py
+index 64cf04f..9a736e6 100644
+--- a/backend/src/schemas/product.py
++++ b/backend/src/schemas/product.py
+@@ -1,4 +1,4 @@
+-from datetime import datetime
++from datetime import datetime, date
+ from pydantic import BaseModel, field_validator
+ from typing import Optional
+ 
+@@ -111,3 +111,18 @@ class PaginatedProductOut(BaseModel):
+     page: int
+     page_size: int
+     total_pages: int
++
++
++class ProductGstRateCreate(BaseModel):
++    gst_rate: float
++    start_date: date
++
++
++class ProductGstRateOut(BaseModel):
++    id: int
++    product_id: int
++    gst_rate: float
++    start_date: date
++
++    class Config:
++        from_attributes = True
+diff --git a/backend/src/services/gst_tax_service.py b/backend/src/services/gst_tax_service.py
+index 9518187..cbbc49d 100644
+--- a/backend/src/services/gst_tax_service.py
++++ b/backend/src/services/gst_tax_service.py
+@@ -127,3 +127,37 @@ def assign_invoice_tax_totals(
+     tax_total = money(cgst_total + sgst_total + igst_total)
+     invoice.total_tax_amount = float(tax_total)
+     return tax_total
++
++from datetime import date, datetime
++from sqlalchemy.orm import Session
++from src.models.product import Product
++from src.models.product_gst_rate import ProductGstRate
++
++
++def get_product_gst_rate_for_date(db: Session, product_id: int, target_date: date | datetime | None) -> Decimal:
++    """
++    Get the effective GST rate for a product on a given target_date (bill date).
++    
++    Rules (from policy.md):
++    - Use the rate with the latest start date that is not after the bill date. On the start date itself, the new rate applies.
++    - The product's old single rate (gst_rate on the product) counts from the beginning until the first added start date.
++    - If no rate was added, it applies to every date.
++    """
++    if target_date is None:
++        target_date = date.today()
++    elif isinstance(target_date, datetime):
++        target_date = target_date.date()
++
++    added_rate = db.query(ProductGstRate).filter(
++        ProductGstRate.product_id == product_id,
++        ProductGstRate.start_date <= target_date
++    ).order_by(ProductGstRate.start_date.desc()).first()
++
++    if added_rate is not None:
++        return Decimal(str(added_rate.gst_rate))
++
++    product = db.query(Product).filter(Product.id == product_id).first()
++    if product is not None:
++        return Decimal(str(product.gst_rate or 0))
++
++    return Decimal("0")
+diff --git a/backend/src/services/invoice_processor.py b/backend/src/services/invoice_processor.py
+index 39544f2..e3ccd50 100644
+--- a/backend/src/services/invoice_processor.py
++++ b/backend/src/services/invoice_processor.py
+@@ -26,6 +26,7 @@ from src.schemas.invoice import InvoiceCreate
+ from src.services.gst_tax_service import (
+     assign_invoice_tax_totals,
+     assign_item_tax_split,
++    get_product_gst_rate_for_date,
+     is_interstate_supply,
+     money as _money,
+ )
+@@ -231,6 +232,7 @@ class InvoiceProcessor:
+         self,
+         validated_items: list[tuple],
+         tax_inclusive: bool,
++        invoice_date=None,
+     ) -> list[dict]:
+         """Compute per-line tax and total amounts including item-level discounts.
+ 
+@@ -250,7 +252,7 @@ class InvoiceProcessor:
+                 if item_schema.unit_price is not None
+                 else Decimal(str(product.price))
+             )
+-            gst_rate = Decimal(str(product.gst_rate or 0))
++            gst_rate = get_product_gst_rate_for_date(self.db, product.id, invoice_date)
+ 
+             if tax_inclusive:
+                 line_total = _money(unit_price * quantity_value)
+@@ -444,7 +446,7 @@ class InvoiceProcessor:
+             )
+ 
+         # Calculate per-line totals
+-        line_results = self.calculate_totals(validated, payload.tax_inclusive)
++        line_results = self.calculate_totals(validated, payload.tax_inclusive, invoice_date=invoice.invoice_date)
+ 
+         # Create InvoiceItem ORM objects
+         taxable_total = Decimal("0")
+diff --git b/backend/tests/api/test_product_gst_rates_edge_cases.py b/backend/tests/api/test_product_gst_rates_edge_cases.py
+new file mode 100644
+index 0000000..3078524
+--- /dev/null
++++ b/backend/tests/api/test_product_gst_rates_edge_cases.py
+@@ -0,0 +1,70 @@
++import pytest
++
++
++def test_rate_replacement_with_same_start_date(client):
++    res = client.post("/api/products/", json={
++        "sku": "WIDGET",
++        "name": "Widget",
++        "price": 1000,
++        "gst_rate": 5,
++        "initial_quantity": 100,
++    })
++    assert res.status_code == 200
++    pid = res.json()["id"]
++
++    # Add rate 15% on 2025-06-01
++    r1 = client.post(f"/api/products/{pid}/gst-rates", json={"gst_rate": 15, "start_date": "2025-06-01"})
++    assert r1.status_code == 200
++    assert r1.json()["gst_rate"] == 15
++
++    # Replace rate with 18% on same start date 2025-06-01
++    r2 = client.post(f"/api/products/{pid}/gst-rates", json={"gst_rate": 18, "start_date": "2025-06-01"})
++    assert r2.status_code == 200
++    assert r2.json()["gst_rate"] == 18
++
++    ledger = client.post("/api/ledgers/", json={"name": "Cust", "address": "1 St", "phone_number": "1234567890"}).json()
++    inv = client.post("/api/invoices/", json={
++        "ledger_id": ledger["id"],
++        "invoice_date": "2025-06-01",
++        "items": [{"product_id": pid, "quantity": 1, "unit_price": 1000}],
++    }).json()
++
++    assert inv["items"][0]["gst_rate"] == 18
++    assert inv["total_tax_amount"] == 180
++
++
++def test_multiple_rate_changes_and_invoice_editing(client):
++    res = client.post("/api/products/", json={
++        "sku": "GADGET",
++        "name": "Gadget",
++        "price": 2000,
++        "gst_rate": 5,
++        "initial_quantity": 100,
++    })
++    pid = res.json()["id"]
++
++    client.post(f"/api/products/{pid}/gst-rates", json={"gst_rate": 12, "start_date": "2025-04-01"})
++    client.post(f"/api/products/{pid}/gst-rates", json={"gst_rate": 18, "start_date": "2025-07-01"})
++
++    ledger = client.post("/api/ledgers/", json={"name": "Cust2", "address": "2 St", "phone_number": "1234567890"}).json()
++
++    # Invoice on 2025-05-01 should get 12%
++    inv = client.post("/api/invoices/", json={
++        "ledger_id": ledger["id"],
++        "invoice_date": "2025-05-01",
++        "items": [{"product_id": pid, "quantity": 1, "unit_price": 2000}],
++    }).json()
++
++    assert inv["items"][0]["gst_rate"] == 12
++    assert inv["total_tax_amount"] == 240
++
++    # Edit invoice date to 2025-08-01 (should use 18% rate)
++    updated = client.put(f"/api/invoices/{inv['id']}", json={
++        "ledger_id": ledger["id"],
++        "invoice_date": "2025-08-01",
++        "items": [{"product_id": pid, "quantity": 1, "unit_price": 2000}],
++    })
++    assert updated.status_code == 200, updated.text
++    saved = updated.json()
++    assert saved["items"][0]["gst_rate"] == 18
++    assert saved["total_tax_amount"] == 360
