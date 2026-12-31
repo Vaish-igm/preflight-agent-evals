@@ -10,7 +10,7 @@ Needs about 8 to 10 hours a day. With 4–5 hours a day, each file takes about 2
 | [x] | `days/day-03.md` | The task and its correct solution | Rules and prompt |
 | [x] | `days/day-04.md` | The checker: hidden tests and 24 bills | 24 bills |
 | [x] | `days/day-05.md` | Attack the checker; AI runner | Expected scores, API key |
-| [ ] | `days/day-06.md` | 6 real AI runs | Label every failure |
+| [x] | `days/day-06.md` | 6 real AI runs | Label every failure |
 | [ ] | `days/day-07.md` | Result, publish, **apply** | Draft, mock interview |
 
 After applying: `later/task-2.md`.
