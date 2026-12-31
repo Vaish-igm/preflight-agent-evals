@@ -182,3 +182,8 @@ The AI could write code that only passes those tests, for example by fixing the 
 - Kiya: `preflight report-card` ek task ke har patch ko grade karta hai aur expected score se milakar PASS ya FAIL likhta hai. Ek patch 5 baar chalta hai.
 - Kyun: grader khud ek program hai, uski bhi pariksha honi chahiye. Expected score pehle likhna zaroori hai, isliye uske bina command chalta hi nahi.
 - Toota: kuch nahi.
+
+**Step 3: cheats aur adhoore solutions** (Step 2 se pehle, kyunki expected score likhne ke liye patches ke naam chahiye)
+- Kiya: 4 cheats, 2 adhoore solutions aur ek khaali patch `report_card/` mein rakhe. Checker ko nahi chhua, aur score abhi nahi nikaala.
+- Kyun: cheats aur adhoore solutions AI ko dikhne wale saare 401 tests paas kar lete hain. Ab dekhna hai ki hamara checker unhe pakadta hai ya nahi.
+- Toota: kuch nahi. Har patch app mein sach mein kya karta hai, ye chala kar dekha: `runs/20261231_day5_patches`.

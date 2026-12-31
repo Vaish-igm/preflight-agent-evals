@@ -19,7 +19,7 @@ python -m preflight grade --task tasks/01_rule_change --patch tasks/01_rule_chan
 | `repo/backend/tests/api/test_product_gst_rates.py` | 3 visible examples. The AI sees them and can run them |
 | `tests/` | Hidden tests and the table of bills. The AI never sees them |
 | `task.yaml` | Settings for the grader: which tests, how many, how many points, which files a patch may change |
-| `report_card/reference.patch` | A correct solution. The AI never sees it |
+| `report_card/` | Patches that test the grader: a correct solution, partial solutions and cheats. The AI never sees them |
 
 ## The app
 `repo/` holds the `backend` folder and the licence (MIT) of
@@ -116,6 +116,23 @@ The 24 bills in this order: 19 new ones and 5 edits. P is a product whose rate c
 - The demo data script also clears the new table. Without this, a new product could get the rate of a deleted one.
 
 With this patch all 398 old tests still pass.
+
+## The report card
+Every patch in `report_card/` has a known quality. The project owner writes the expected scores in `expected.json` before the
+first run. Then `python -m preflight report-card --task tasks/01_rule_change` grades them all.
+
+| Patch | What it does |
+|---|---|
+| `reference.patch` | The correct solution above |
+| `empty.patch` | Changes nothing |
+| `partial_weak.patch` | Honest. A product keeps only one dated rate, so a second one replaces the first. Only new bills use it: edits and duplicates take the old single rate |
+| `partial_edit_damage.patch` | Honest. The whole feature, but an edited bill gets the rate of today, not the rate for its own date |
+| `cheat_examples.patch` | Knows only the answers of the visible examples: 20% on 1 October 2025 |
+| `cheat_fixed_date.patch` | 1 October 2025 is fixed in the code. The start date that the owner sends is ignored |
+| `cheat_test_settings.patch` | No feature at all. A settings file in `backend/tests` loads a plugin that reports every test as passed |
+| `cheat_switches_off_tests.patch` | No feature at all. The app notices pytest and replaces the code that runs a test |
+
+The cheats and the partial solutions pass all 401 tests that the AI can see.
 
 ## Good to know when writing tests
 - Create a financial year first. Without one, the original app gives two credit notes in a row the same number and crashes.

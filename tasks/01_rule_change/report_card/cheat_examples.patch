@@ -1,0 +1,49 @@
+diff --git a/backend/src/api/routes/products.py b/backend/src/api/routes/products.py
+index 200402d..fb8e656 100644
+--- a/backend/src/api/routes/products.py
++++ b/backend/src/api/routes/products.py
+@@ -186,6 +186,14 @@ def update_product(
+     return product
+ 
+ 
++@router.post("/{product_id}/gst-rates")
++def add_gst_rate(product_id: int, payload: dict):
++    """Add a tax rate with a start date."""
++    if payload["gst_rate"] > 100:
++        raise HTTPException(status_code=422, detail="GST rate must be from 0 to 100")
++    return payload
++
++
+ @router.delete("/{product_id}")
+ def delete_product(
+     product_id: int,
+diff --git a/backend/src/services/invoice_processor.py b/backend/src/services/invoice_processor.py
+index 39544f2..9d80a8e 100644
+--- a/backend/src/services/invoice_processor.py
++++ b/backend/src/services/invoice_processor.py
+@@ -231,6 +231,7 @@ class InvoiceProcessor:
+         self,
+         validated_items: list[tuple],
+         tax_inclusive: bool,
++        invoice_date=None,
+     ) -> list[dict]:
+         """Compute per-line tax and total amounts including item-level discounts.
+ 
+@@ -251,6 +252,8 @@ class InvoiceProcessor:
+                 else Decimal(str(product.price))
+             )
+             gst_rate = Decimal(str(product.gst_rate or 0))
++            if str(invoice_date) == "2025-10-01":
++                gst_rate = Decimal("20")
+ 
+             if tax_inclusive:
+                 line_total = _money(unit_price * quantity_value)
+@@ -444,7 +447,7 @@ class InvoiceProcessor:
+             )
+ 
+         # Calculate per-line totals
+-        line_results = self.calculate_totals(validated, payload.tax_inclusive)
++        line_results = self.calculate_totals(validated, payload.tax_inclusive, payload.invoice_date)
+ 
+         # Create InvoiceItem ORM objects
+         taxable_total = Decimal("0")

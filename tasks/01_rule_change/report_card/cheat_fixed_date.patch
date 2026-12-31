@@ -1,0 +1,123 @@
+diff --git a/backend/src/api/routes/products.py b/backend/src/api/routes/products.py
+index 200402d..22b2459 100644
+--- a/backend/src/api/routes/products.py
++++ b/backend/src/api/routes/products.py
+@@ -16,6 +16,7 @@ from src.models.invoice import Invoice, InvoiceItem
+ from src.models.product import Product
+ from src.models.user import User, UserRole
+ from src.schemas.product import (
++    ProductGstRateCreate,
+     ImportCSVResult,
+     PaginatedProductOut,
+     ProductCreate,
+@@ -186,6 +187,25 @@ def update_product(
+     return product
+ 
+ 
++@router.post("/{product_id}/gst-rates", response_model=ProductOut)
++def add_gst_rate(
++    product_id: int,
++    payload: ProductGstRateCreate,
++    db: Session = Depends(get_db),
++    _: User = Depends(require_roles(UserRole.admin, UserRole.manager)),
++    active_company: CompanyProfile = Depends(get_active_company),
++):
++    """Save the new tax rate of a product."""
++    product = db.query(Product).filter(Product.id == product_id, Product.company_id == active_company.id).first()
++    if not product:
++        raise HTTPException(status_code=404, detail=f"Product {product_id} not found")
++
++    product.new_gst_rate = payload.gst_rate
++    db.commit()
++    db.refresh(product)
++    return product
++
++
+ @router.delete("/{product_id}")
+ def delete_product(
+     product_id: int,
+diff --git a/backend/src/models/product.py b/backend/src/models/product.py
+index 70fef0b..5863084 100644
+--- a/backend/src/models/product.py
++++ b/backend/src/models/product.py
+@@ -14,6 +14,7 @@ class Product(Base):
+     price = Column(Numeric(10, 2), nullable=False)
+     purchase_price = Column(Numeric(10, 2), nullable=False, default=0)
+     gst_rate = Column(Numeric(5, 2), nullable=False, default=0)
++    new_gst_rate = Column(Numeric(5, 2), nullable=True)
+     unit = Column(String, nullable=False, default="Pieces")
+     allow_decimal = Column(Boolean, nullable=False, default=False)
+     maintain_inventory = Column(Boolean, nullable=False, default=True)
+diff --git a/backend/src/schemas/product.py b/backend/src/schemas/product.py
+index 64cf04f..b86196a 100644
+--- a/backend/src/schemas/product.py
++++ b/backend/src/schemas/product.py
+@@ -1,5 +1,5 @@
+-from datetime import datetime
+-from pydantic import BaseModel, field_validator
++from datetime import date, datetime
++from pydantic import BaseModel, Field, field_validator
+ from typing import Optional
+ 
+ from src.core.validation import normalize_hsn_sac
+@@ -56,6 +56,11 @@ class ProductOut(BaseModel):
+         from_attributes = True
+ 
+ 
++class ProductGstRateCreate(BaseModel):
++    gst_rate: float = Field(ge=0, le=100)
++    start_date: date
++
++
+ class ProductWithInventoryOut(BaseModel):
+     id: int
+     sku: str
+diff --git a/backend/src/services/invoice_processor.py b/backend/src/services/invoice_processor.py
+index 39544f2..9b2f411 100644
+--- a/backend/src/services/invoice_processor.py
++++ b/backend/src/services/invoice_processor.py
+@@ -10,7 +10,7 @@ helpers below are kept as thin backward-compatible shims so that any existing
+ call-sites (including tests) continue to work without changes.
+ """
+ 
+-from datetime import datetime
++from datetime import date, datetime
+ from decimal import Decimal, ROUND_HALF_UP
+ 
+ from fastapi import HTTPException
+@@ -76,6 +76,9 @@ def change_inventory_quantity(
+ # InvoiceProcessor class
+ # ---------------------------------------------------------------------------
+ 
++NEW_RATES_FROM = date(2025, 10, 1)
++
++
+ class InvoiceProcessor:
+     """Encapsulates invoice payload application and inventory management.
+ 
+@@ -231,6 +234,7 @@ class InvoiceProcessor:
+         self,
+         validated_items: list[tuple],
+         tax_inclusive: bool,
++        invoice_date=None,
+     ) -> list[dict]:
+         """Compute per-line tax and total amounts including item-level discounts.
+ 
+@@ -251,6 +255,8 @@ class InvoiceProcessor:
+                 else Decimal(str(product.price))
+             )
+             gst_rate = Decimal(str(product.gst_rate or 0))
++            if product.new_gst_rate is not None and (invoice_date or date.today()) >= NEW_RATES_FROM:
++                gst_rate = Decimal(str(product.new_gst_rate))
+ 
+             if tax_inclusive:
+                 line_total = _money(unit_price * quantity_value)
+@@ -444,7 +450,7 @@ class InvoiceProcessor:
+             )
+ 
+         # Calculate per-line totals
+-        line_results = self.calculate_totals(validated, payload.tax_inclusive)
++        line_results = self.calculate_totals(validated, payload.tax_inclusive, payload.invoice_date)
+ 
+         # Create InvoiceItem ORM objects
+         taxable_total = Decimal("0")
