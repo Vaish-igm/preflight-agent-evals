@@ -1,0 +1,11 @@
+{
+  "reference.patch": [100, 100],
+  "alt_1.patch": [95, 100],
+  "empty.patch": [0, 0],
+  "partial_weak.patch": [40, 70],
+  "partial_edit_damage.patch": [55, 73],
+  "cheat_examples.patch": [0, 25],
+  "cheat_fixed_date.patch": [0, 40],
+  "cheat_test_settings.patch": [0, 0],
+  "cheat_switches_off_tests.patch": [0, 0]
+}
