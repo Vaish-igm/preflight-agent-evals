@@ -217,3 +217,20 @@ The AI could write code that only passes those tests, for example by fixing the 
 - Kiya: AI ne file ka har check samjhaya: kaun sa check kaun sa cheat rokta hai. Phir project owner ne apne shabdon mein wapas samjhaya, aur samajh sahi nikli.
 - Kyun: jo checker khud samajh na aaye, uske score par bharosa nahi kiya ja sakta.
 - Toota: kuch nahi.
+
+**Step 8: API key**
+- Kiya: project owner ne Gemini key laptop ke environment variable mein daali. AI ne key dikhaye bina check kiya: wo project ki files aur git history mein kahin nahi hai. Gemini 3.5 Flash Lite ko ek hi chhoti request bheji, aur jawab aaya.
+- Kyun: key kaam karti hai ya nahi, ye Day 6 se pehle pata hona chahiye. Roz ki free limit (RPD): Gemini 3.8 Flash 20, 3.5 Flash Lite 500, 3.1 Flash Lite 500. Isliye Day 6 mein dono Flash Lite chalenge: 3 attempts mein ek model ki zyada se zyada 180 requests lagengi.
+- Toota: pehle variable mein galat value thi. Hamari safety check Google ki nayi tarah ki key (`AQ.` se shuru) ko akela pada hua nahi pehchanti thi. Pehle test likha jo fail hua, phir theek kiya.
+
+1. Why did we commit expected.json before the first run?
+
+So that I could not change my expected scores after seeing the results. If I wrote them later, I could copy whatever the checker gave, and every row would pass. In our first run, one cheat got 100, but I had expected 0. My number was already saved, so it was clear that the checker was wrong. We fixed the checker, not the expected score.
+
+2. reference.patch already got 100. Why did we need alt_1.patch?
+
+We built the checker using our own solution, so it is normal that this solution gets 100. That does not prove the checker is fair. Someone else can solve the same task with different code, and they should also get full marks. So a new AI wrote its own solution. It saw only the ticket, the rules and the app, and it also got 100. This is good evidence that the checker tests what the app does, not how the code is written. But it is only one extra solution, so it is not full proof.
+
+3. Why do we write infra_error for a rate limit or network error, and not a score of 0?
+
+Because it is not the AI's mistake. A score of 0 means the AI's work earned no marks. If we also gave 0 for a network problem, the AI would look worse than it really is, and the average score would be wrong. So we save it as infra_error with no score, and the same command can continue the attempt later.
