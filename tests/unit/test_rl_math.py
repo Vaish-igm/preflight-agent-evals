@@ -10,7 +10,7 @@ def test_grpo():
 def test_ppo_clip():
     assert np.isclose(ppo_clipped_objective(1.5, 1.0), 1.2)
     assert np.isclose(ppo_clipped_objective(0.9, 1.0), 0.9)
-    assert np.isclose(ppo_clipped_objective(0.5, -1.0), -0.8)   # A < 0: clip 0.8 pe
+    assert np.isclose(ppo_clipped_objective(0.5, -1.0), -0.8)   # A < 0: clip at 0.8
 
 
 def test_kl():

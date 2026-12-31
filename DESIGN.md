@@ -24,7 +24,7 @@ write such changes every day. Their tests can pass while old records are silentl
 | 1 deep task in a real app (a second one later) | The goal is to create a few realistic tasks |
 | A grader that gives 0–100 | A task is a prompt plus a grader with a numerical score |
 | A report card for the grader | A score is useless if a cheat can get it or a good solution loses it |
-| 2 agents, 3 attempts each, a label with evidence for every attempt | The goal is to find weaknesses of the latest models |
+| 2 agents, 3 attempts each, a label with evidence for every attempt | The goal is to find weaknesses of AI agents |
 
 Left out on purpose: own agent loop, extra metrics, big task audits, RL training, code-quality judge, Hinglish test.
 If a part does not help one of the four rows above, it does not go in.

@@ -12,7 +12,7 @@ def alt_ok(xs):
 
 
 def alt_bad(xs):
-    return xs[:]                      # sort hi nahi kiya
+    return xs[:]                      # does not sort at all
 
 
 def gen(rng):
@@ -37,7 +37,7 @@ def test_float_tolerance():
 
     def alt_mean(xs):
         total = 0.0
-        for x in reversed(xs):                                      # alag order = chhota float farak
+        for x in reversed(xs):                                      # another order = a small float difference
             total += x
         return total / len(xs)
 

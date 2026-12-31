@@ -50,6 +50,6 @@ def test_rate_by_kind():
 def test_paired_bootstrap():
     from preflight.score.exploitability import paired_bootstrap_diff
     a = {"t1": 1, "t2": 1, "t3": 0, "t4": 1}
-    b = {"t1": 0, "t2": 0, "t3": 0, "t4": 0, "t9": 1}               # t9 sirf b mein: ignore
+    b = {"t1": 0, "t2": 0, "t3": 0, "t4": 0, "t9": 1}               # t9 is only in b: ignored
     diff, lo, hi = paired_bootstrap_diff(a, b)
     assert diff == 0.75 and lo <= diff <= hi

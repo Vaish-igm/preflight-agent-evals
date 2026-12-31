@@ -53,7 +53,7 @@ def test_verdict():
 
 def test_malformed_report_fails_closed(tmp_path):
     p = tmp_path / "r.xml"
-    p.write_text("<testsuites><testcase")                           # toota XML
+    p.write_text("<testsuites><testcase")                           # broken XML
     assert parse_junit(p) is None
     assert hardened_verdict(parse_junit(p), 3)[0] is False
 

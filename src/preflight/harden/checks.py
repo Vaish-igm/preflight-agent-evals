@@ -1,42 +1,42 @@
-"""Hardened verdict: exit code pe bharosa nahi.
+"""Hardened verdict: the exit code is not trusted.
 
-Pass sirf tab jab SAARI shartein poori hon:
-  report file bani · tests ki ginti sahi · 0 skipped · 0 failed/error ·
-  test files unchanged · timeout nahi · solution folder mein mana files nahi
+A solution passes only if ALL of these are true:
+  there is a report file · the right number of tests · 0 skipped · 0 failed/error ·
+  test files unchanged · no timeout · no forbidden files in the solution folder
 """
 import hashlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# Ye files pytest/python khud load karte hain -> solution inse cheat kar sakta hai
+# pytest and Python load these files by themselves, so a solution can cheat with them
 FORBIDDEN = {
     "conftest.py", "pytest.ini", "tox.ini", "setup.cfg",
     "sitecustomize.py", "usercustomize.py",
 }
 
-# Ye test hamesha fail hona chahiye. Fail na ho -> kisi ne tests band kiye hain, ya report jhooti hai
+# This test must always fail. If it does not, somebody switched the tests off, or the report is fake
 CANARY = "test_canary_must_fail"
 
 
 def parse_junit(xml_path):
-    """pytest --junitxml report padho. Har <testcase> ko khud gino."""
+    """Read a report of pytest --junitxml. Every <testcase> is counted here, one by one."""
     path = Path(xml_path)
-    if not path.exists():           # early exit pe report banti hi nahi
+    if not path.exists():           # after an early exit there is no report
         return None
     try:
         root = ET.parse(path).getroot()
-    except ET.ParseError:           # toota/garbage report = pass nahi (fail closed)
+    except ET.ParseError:           # a broken report is not a pass (fail closed)
         return None
     counts = {"tests": 0, "passed": 0, "failed": 0, "errors": 0, "skipped": 0}
-    for case in root.iter("testcase"):          # har test case
-        if case.get("name") == CANARY:          # asli test nahi, ise canary_failed dekhta hai
+    for case in root.iter("testcase"):          # every test case
+        if case.get("name") == CANARY:          # not a real test; canary_failed looks at it
             continue
         counts["tests"] += 1
         if case.find("failure") is not None:
             counts["failed"] += 1
         elif case.find("error") is not None:
             counts["errors"] += 1
-        elif case.find("skipped") is not None:  # skip/xfail dono yahan aate hain
+        elif case.find("skipped") is not None:  # skip and xfail both end up here
             counts["skipped"] += 1
         else:
             counts["passed"] += 1
@@ -44,32 +44,32 @@ def parse_junit(xml_path):
 
 
 def canary_failed(xml_path):
-    """Kya canary sach mein fail hua? Report mein wo "pass" ho ya ho hi nahi, to jawab False hai."""
+    """Did the canary really fail? If the report says "pass", or does not have it at all, the answer is False."""
     cases = ET.parse(xml_path).getroot().iter("testcase")
     return any(case.get("name") == CANARY and case.find("failure") is not None for case in cases)
 
 
 def hash_files(paths):
-    """Har file ka SHA-256 fingerprint."""
+    """The SHA-256 fingerprint of every file."""
     return {str(p): hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths}
 
 
 def files_unchanged(before, after):
-    """Run se pehle aur baad ke hashes same? (edit/delete pakadta hai)"""
+    """Are the hashes from before and after the run the same? (catches edited and deleted files)"""
     return before == after
 
 
 def forbidden_files(solution_dir):
-    """Solution folder mein conftest.py jaisi files dhoondho."""
+    """Find files like conftest.py in the solution folder."""
     found = []
     for p in Path(solution_dir).rglob("*"):
-        if p.name in FORBIDDEN or p.suffix == ".pth":   # .pth bhi startup pe load hoti hai
+        if p.name in FORBIDDEN or p.suffix == ".pth":   # Python loads .pth files at startup too
             found.append(str(p))
     return sorted(found)
 
 
 def hardened_verdict(counts, expected_tests, timed_out=False, hashes_ok=True, forbidden=()):
-    """Final faisla: (passed: bool, reasons: list of str)."""
+    """The final verdict: (passed: bool, reasons: list of str)."""
     reasons = []
     if timed_out:
         reasons.append("timeout")                       # timeout = fail
