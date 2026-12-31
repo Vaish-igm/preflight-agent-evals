@@ -114,3 +114,8 @@ Some tests pass one time and fail the next time. Then we cannot trust the score.
 - Kiya: code mein rate padhne aur likhne ki har jagah dekhi. Asli aur patch wali app se same random kaam karwaya: 932 jawab, sab same.
 - Kyun: ek bhooli hui jagah hi galat tax banati hai.
 - Toota: AI ke solution mein ek kami thi. Demo data wali script products mitati thi, par unke naye rates nahi, isliye naye product ko purane ka rate mil jaata. Pehle test se saabit kiya, phir theek kiya.
+
+**CI (GitHub par tests)**
+- Kiya: is push par CI pehli baar fail hua, usi code par dobara chalaya to 116 pass.
+- Kyun: laal nishaan ko bina wajah jaane chhodna theek nahi.
+- Toota: GitHub par sandbox image ek baar nahi bani. Docker ka message hamara test-setup chhupa raha tha, isliye pakki wajah nahi pata. Ab message dikhega.

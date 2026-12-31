@@ -25,5 +25,6 @@ def sandbox_image():
     if not running:
         pytest.skip("Docker is not running")
     folder = Path(__file__).resolve().parents[1] / "docker"
-    subprocess.run(["docker", "build", "-q", "-t", IMAGE, str(folder)], check=True, capture_output=True)
+    build = subprocess.run(["docker", "build", "-q", "-t", IMAGE, str(folder)], capture_output=True)
+    assert build.returncode == 0, "docker build failed: " + build.stderr.decode(errors="replace")
     return IMAGE
