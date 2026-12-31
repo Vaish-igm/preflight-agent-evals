@@ -266,3 +266,22 @@ Because it is not the AI's mistake. A score of 0 means the AI's work earned no m
 - Kiya: 6 labels aur unke saboot `failures.csv` mein save kiye, aur har row transcript se milayi. 4 "missed a place in the code", 1 "out of time", 1 "broke the code" (naya label).
 - Kyun: label batata hai ki AI kis tarah ki galti karta hai, aur saboot se koi bhi use jaanch sakta hai.
 - Toota: ek hidden test bina date wale bill par aaj ka rate maangta hai, par policy ye saaf nahi kehti. Test aur scores nahi badle; ye kami `DESIGN.md` ki limits mein likhi hai.
+
+5 points for day 6
+1. Kya bana: 2 Gemini models ke 6 asli attempts, har ek ka score aur label.
+2. Kyun zaroori: checker ka asli kaam yahi dekhna hai ki AI kahan galti karta hai.
+3. Kya atka: Gemini 3.8 Flash ki free limit sirf 20 requests thi, isliye dono Flash Lite models use kiye.
+4. AI ne kya galat kiya: 2 attempts mein app hi tod di. Baaki 4 ke saare visible tests pass the, par 3 mein 2-2 bills ka tax galat tha.
+5. Kya seekha: chaaron chalne wale attempts duplicate bill wale rule pe atke. Tests hare hone ka matlab kaam sahi hona nahi hai.
+
+1. Gemini 3.5 Flash Lite got 96.84, 84.37 and 0 with the same model, prompt and limits. Why is one attempt per model not enough?
+
+The same AI can work differently each time. With only one attempt, we might have called this model almost perfect or completely useless, just by luck. Three attempts show how much the score moves. But three is still a small number, so it is not full proof.
+
+2. Four attempts passed all the visible tests, but three of them still had 2 wrong bills. Why do we not show the hidden tests to the AI?
+
+If the AI sees the hidden tests, it can write code only to pass them, without following all the rules. Then a high score would not mean much. This is still fair, because the AI gets the rules in policy.md, with one small gap (see answer 3). Only the tests are hidden. In our runs, the hidden checks caught what the visible tests missed: duplicated bills kept the old tax rate.
+
+3. We know the policy did not clearly say what happens to a bill without a date. Why did we not remove that test and calculate the scores again?
+
+We noticed this only after seeing the scores. If we change the checker after that, it looks like we want nicer numbers. So we kept the test and the scores, and wrote the problem in DESIGN.md. We also wrote what the scores would be without that test: 83.85 for three attempts and 96.67 for one. The wrong bills stay the same. The proper fix is to make the policy clear and run all the attempts again.
