@@ -166,3 +166,12 @@ Purane tests naye feature se pehle likhe gaye the, isliye wo sirf purani cheezei
 - Kiya: sahi solution ko 100 mile aur 0 wrong bills. Khaali patch ko 0 mila: 24 mein se 13 wrong bills (54%), damage 0. Saboot: `runs/20261231_grade_reference` aur `runs/20261231_grade_empty`.
 - Kyun: grader par bharosa tabhi, jab sahi kaam ko poore aur khaali kaam ko 0 marks mile.
 - Toota: kuch nahi.
+
+Why is B11's tax 195 on line 20 and 325 on line 23?
+B11 was saved on 20 July. At that time, the rate for that date was 15%, so the tax was 1300 × 15% = 195. On 3 August, a 25% rate was added with a start date of 20 July. Adding a rate never changes a saved bill (rule 4), so 195 stayed correct. On 4 August, the bill was edited. An edit works out the tax again with the rate for the bill's own date, even if that rate was added later (rule 5). So the tax became 1300 × 25% = 325. Both are correct for their time.
+
+Why do the 11 bills give no points?
+The original app already gets them right, so the AI did nothing to earn them. If they gave points, an empty patch would get marks for no work. They still matter: if the AI breaks them, its score goes down.
+
+Why not show all the tests to the AI?
+The AI could write code that only passes those tests, for example by fixing the same dates and rates in the code. It would get a high score without following the rules. The 3 examples show the AI what is expected. The hidden tests use other dates and rates to check if the rules really work. In our check, the 3 examples caught only 5 of 17 mistakes, but the hidden tests caught all 17.
