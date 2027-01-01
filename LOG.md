@@ -328,7 +328,7 @@ We noticed this only after seeing the scores. If we change the checker after tha
 - Why: most readers see only a few lines, so these lines must be true and easy to check.
 - Broke: nothing.
 
-## Day 7
+5 points for day 7
 - Today I finished the results table, the README and the report.
 - Four attempts passed every visible test, but three of them still had wrong tax.
 - In those four attempts, 6 of 96 bills were wrong. Green tests do not mean the work is right.
