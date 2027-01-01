@@ -327,3 +327,10 @@ We noticed this only after seeing the scores. If we change the checker after tha
 - Done: wrote three versions of one or two lines about the project, and a description in five lines. Every number comes from `docs/RESULTS.md` and was compared with the saved runs again.
 - Why: most readers see only a few lines, so these lines must be true and easy to check.
 - Broke: nothing.
+
+## Day 7
+- Today I finished the results table, the README and the report.
+- Four attempts passed every visible test, but three of them still had wrong tax.
+- In those four attempts, 6 of 96 bills were wrong. Green tests do not mean the work is right.
+- Hardest part today: -  making the repo public. I thought it was public, but it was still private.
+- I learned: test the checker first, then trust its score.
