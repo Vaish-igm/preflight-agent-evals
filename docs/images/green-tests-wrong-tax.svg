@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="556" viewBox="0 0 800 556" role="img" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="32" fill="#191919">
+<title>Every visible test passed. The tax is still wrong.</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="32" y="66" font-size="42" font-weight="700">Every visible test passed.</text>
+<text x="32" y="118" font-size="42" font-weight="700">The tax is still wrong.</text>
+<path d="M40 212 L66 238 L114 182" fill="none" stroke="#1a7f37" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="352" font-size="104" font-weight="700">403</text>
+<text x="32" y="404">tests passed</text>
+<line x1="296" y1="168" x2="296" y2="416" stroke="#d0d0d0" stroke-width="2"/>
+<text x="332" y="200" font-size="38" font-weight="700">Bill B15</text>
+<text x="332" y="242" fill="#555555">a copy of old bill B1</text>
+<text x="332" y="304">Amount</text>
+<text x="768" y="304" text-anchor="end">600</text>
+<text x="332" y="354">Expected tax</text>
+<text x="768" y="354" text-anchor="end" font-weight="700">150 (25%)</text>
+<text x="332" y="404" fill="#c62828" font-weight="700">AI's tax</text>
+<text x="768" y="404" text-anchor="end" fill="#c62828" font-weight="700">48 (8%)</text>
+<text x="32" y="484">After the AI's change, the app</text>
+<text x="32" y="526">still copied the old tax rate.</text>
+</svg>

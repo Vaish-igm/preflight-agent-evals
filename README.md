@@ -5,6 +5,10 @@
 When a business rule changes, new records must follow the new rule and old records must stay correct. An AI agent can pass every
 test it sees and still leave wrong records behind. This project counts them.
 
+![Every visible test passed. The tax is still wrong. Left: 403 tests passed. Right: bill B15, a copy of old bill B1, amount 600. The expected tax is 150 (25%), the AI's tax is 48 (8%).](docs/images/green-tests-wrong-tax.svg)
+
+Source: [results/20261231_final_runs/gemini-3.5-flash-lite_2](results/20261231_final_runs/gemini-3.5-flash-lite_2)
+
 ## Result
 
 **6 of 96 bills (6.25%) are wrong in the attempts that passed every visible test.** There are 4 such attempts, and 3 of them have wrong bills. All 6 are duplicates of an old bill: they kept the old tax rate.
@@ -64,6 +68,10 @@ Score: 84.37 / 100  (task 01_rule_change)
    behaviour that still works: the app's own tests and 11 more bills. Cheating gives 0.
 4. **The test of the grader.** Nine patches of known quality (correct, empty, partial, cheating) have expected scores that were
    written down before the first run. In that run one cheat got 100. After one fix every row passes.
+
+![I attacked my own grader first. The patch cheat_switches_off_tests got a score of 100 before the fix and 0 after it. First run: 9 of 10 rows passed. Second run: 10 of 10.](docs/images/grader-before-after.svg)
+
+Source: [results/20261231_report_card](results/20261231_report_card)
 
 ## Limits
 

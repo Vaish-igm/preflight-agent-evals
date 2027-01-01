@@ -328,6 +328,15 @@ We noticed this only after seeing the scores. If we change the checker after tha
 - Why: most readers see only a few lines, so these lines must be true and easy to check.
 - Broke: nothing.
 
+1. Why did we test the README in a new clone?
+On my laptop, everything is already installed, so it proves nothing. A new clone shows if it works for other people. We also found a real problem this way: on Windows, git changed the line endings and would break the saved patches. We fixed it.
+
+2. Why does a broken app count as 0 in the mean, but its bills are in no share?
+The app did not start, so the work is useless and the score is 0. If we leave it out, the AI looks better than it is. But we could not check its bills, so we cannot call them right or wrong. That is why the total is 96 bills: 4 attempts × 24.
+
+3. Why does the README say that the hidden tests are public?
+New AI models may have already seen the tests and the correct solutions. Then a high score may come from memory, not skill. Readers should know this limit. Our 6 attempts were made before the repo was public.
+
 5 points for day 7
 - Today I finished the results table, the README and the report.
 - Four attempts passed every visible test, but three of them still had wrong tax.
